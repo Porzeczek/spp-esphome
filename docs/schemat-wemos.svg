@@ -1,0 +1,86 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1040' height='700' viewBox='0 0 1040 700' font-family='Helvetica, Arial, sans-serif'>
+<rect width='1040' height='700' fill='#ffffff'/>
+<text x='520.0' y='34' font-size='20' text-anchor='middle' font-weight='bold' fill='#222'>Bolecki SPP ↔ ESPHome: Wemos D1 mini + RS-485</text>
+<rect x='50' y='70' width='230' height='370' rx='8' fill='#f3f6fa' stroke='#444' stroke-width='2'/>
+<text x='165.0' y='92' font-size='15' text-anchor='middle' font-weight='bold' fill='#222'>Wemos D1 mini</text>
+<text x='165.0' y='110' font-size='11' text-anchor='middle' font-weight='normal' fill='#555'>ESP8266</text>
+<circle cx='280' cy='150' r='4' fill='#fff' stroke='#444' stroke-width='2'/>
+<text x='270' y='155' font-size='13' text-anchor='end' font-weight='normal' fill='#222'>5V</text>
+<circle cx='280' cy='188' r='4' fill='#fff' stroke='#444' stroke-width='2'/>
+<text x='270' y='193' font-size='13' text-anchor='end' font-weight='normal' fill='#222'>3V3</text>
+<circle cx='280' cy='226' r='4' fill='#fff' stroke='#444' stroke-width='2'/>
+<text x='270' y='231' font-size='13' text-anchor='end' font-weight='normal' fill='#222'>GND</text>
+<circle cx='280' cy='264' r='4' fill='#fff' stroke='#444' stroke-width='2'/>
+<text x='270' y='269' font-size='13' text-anchor='end' font-weight='normal' fill='#222'>TX (GPIO1)</text>
+<circle cx='280' cy='302' r='4' fill='#fff' stroke='#444' stroke-width='2'/>
+<text x='270' y='307' font-size='13' text-anchor='end' font-weight='normal' fill='#222'>RX (GPIO3)</text>
+<circle cx='280' cy='340' r='4' fill='#fff' stroke='#444' stroke-width='2'/>
+<text x='270' y='345' font-size='13' text-anchor='end' font-weight='normal' fill='#222'>D1 (GPIO5)</text>
+<circle cx='280' cy='378' r='4' fill='#fff' stroke='#444' stroke-width='2'/>
+<text x='270' y='383' font-size='13' text-anchor='end' font-weight='normal' fill='#222'>D2 (GPIO4)</text>
+<rect x='450' y='110' width='190' height='300' rx='8' fill='#f3f6fa' stroke='#444' stroke-width='2'/>
+<text x='545.0' y='132' font-size='15' text-anchor='middle' font-weight='bold' fill='#222'>Moduł RS-485</text>
+<text x='545.0' y='150' font-size='11' text-anchor='middle' font-weight='normal' fill='#555'>MAX485 / MAX3485</text>
+<text x='545.0' y='165' font-size='11' text-anchor='middle' font-weight='normal' fill='#555'>(np. 'TTL to RS485')</text>
+<circle cx='450' cy='175' r='4' fill='#fff' stroke='#444' stroke-width='2'/>
+<text x='460' y='180' font-size='13' text-anchor='start' font-weight='normal' fill='#222'>VCC</text>
+<circle cx='450' cy='213' r='4' fill='#fff' stroke='#444' stroke-width='2'/>
+<text x='460' y='218' font-size='13' text-anchor='start' font-weight='normal' fill='#222'>GND</text>
+<circle cx='450' cy='251' r='4' fill='#fff' stroke='#444' stroke-width='2'/>
+<text x='460' y='256' font-size='13' text-anchor='start' font-weight='normal' fill='#222'>DI</text>
+<circle cx='450' cy='289' r='4' fill='#fff' stroke='#444' stroke-width='2'/>
+<text x='460' y='294' font-size='13' text-anchor='start' font-weight='normal' fill='#222'>RO</text>
+<circle cx='450' cy='327' r='4' fill='#fff' stroke='#444' stroke-width='2'/>
+<text x='460' y='332' font-size='13' text-anchor='start' font-weight='normal' fill='#222'>DE</text>
+<circle cx='450' cy='365' r='4' fill='#fff' stroke='#444' stroke-width='2'/>
+<text x='460' y='370' font-size='13' text-anchor='start' font-weight='normal' fill='#222'>RE</text>
+<circle cx='640' cy='230' r='4' fill='#fff' stroke='#444' stroke-width='2'/>
+<text x='630' y='235' font-size='13' text-anchor='end' font-weight='normal' fill='#222'>A</text>
+<circle cx='640' cy='290' r='4' fill='#fff' stroke='#444' stroke-width='2'/>
+<text x='630' y='295' font-size='13' text-anchor='end' font-weight='normal' fill='#222'>B</text>
+<rect x='790' y='150' width='210' height='240' rx='8' fill='#fdf6e3' stroke='#444' stroke-width='2'/>
+<text x='895.0' y='172' font-size='15' text-anchor='middle' font-weight='bold' fill='#222'>Sterownik SPP</text>
+<text x='895.0' y='190' font-size='11' text-anchor='middle' font-weight='normal' fill='#555'>złącze modułu ETH/BET</text>
+<text x='895.0' y='205' font-size='11' text-anchor='middle' font-weight='normal' fill='#555'>lub panelu PPX</text>
+<circle cx='790' cy='230' r='4' fill='#fff' stroke='#444' stroke-width='2'/>
+<text x='800' y='235' font-size='13' text-anchor='start' font-weight='normal' fill='#222'>D+</text>
+<circle cx='790' cy='290' r='4' fill='#fff' stroke='#444' stroke-width='2'/>
+<text x='800' y='295' font-size='13' text-anchor='start' font-weight='normal' fill='#222'>D−</text>
+<circle cx='790' cy='340' r='4' fill='#fff' stroke='#444' stroke-width='2'/>
+<text x='800' y='345' font-size='13' text-anchor='start' font-weight='normal' fill='#222'>GND</text>
+<text x='808' y='370' font-size='12' text-anchor='start' font-weight='normal' fill='#a00'>V+ : nie podłączać</text>
+<text x='808' y='386' font-size='11' text-anchor='start' font-weight='normal' fill='#a00'>(ESP zasilaj osobno)</text>
+<polyline points='280,150 300,150 300,175 450,175' fill='none' stroke='#d62728' stroke-width='3' stroke-linejoin='round'/>
+<polyline points='280,226 318,226 318,213 450,213' fill='none' stroke='#222222' stroke-width='3' stroke-linejoin='round'/>
+<polyline points='280,264 336,264 336,251 450,251' fill='none' stroke='#1f77b4' stroke-width='3' stroke-linejoin='round'/>
+<polyline points='280,302 354,302 354,289 450,289' fill='none' stroke='#2ca02c' stroke-width='3' stroke-linejoin='round'/>
+<polyline points='280,340 372,340 372,327 450,327' fill='none' stroke='#9467bd' stroke-width='3' stroke-linejoin='round'/>
+<polyline points='428,327 428,365 450,365' fill='none' stroke='#9467bd' stroke-width='3' stroke-linejoin='round'/>
+<circle cx='428' cy='327' r='5' fill='#9467bd'/>
+<circle cx='400' cy='327' r='5' fill='#9467bd'/>
+<polyline points='400,327 400,380.5' fill='none' stroke='#222222' stroke-width='2' stroke-linejoin='round'/>
+<rect x='393' y='380.5' width='14' height='36' fill='#fff' stroke='#222' stroke-width='2'/>
+<polyline points='400,416.5 400,470' fill='none' stroke='#222222' stroke-width='2' stroke-linejoin='round'/>
+<text x='412' y='403.5' font-size='12' text-anchor='start' font-weight='normal' fill='#222'>10 kΩ</text>
+<polyline points='391.0,470 409.0,470' fill='none' stroke='#222' stroke-width='2' stroke-linejoin='round'/>
+<polyline points='394.0,475 406.0,475' fill='none' stroke='#222' stroke-width='2' stroke-linejoin='round'/>
+<polyline points='397.0,480 403.0,480' fill='none' stroke='#222' stroke-width='2' stroke-linejoin='round'/>
+<polyline points='640,230 790,230' fill='none' stroke='#ff7f0e' stroke-width='3' stroke-linejoin='round'/>
+<polyline points='640,290 790,290' fill='none' stroke='#8c564b' stroke-width='3' stroke-linejoin='round'/>
+<text x='715' y='222' font-size='12' text-anchor='middle' font-weight='normal' fill='#ff7f0e'>A → D+</text>
+<text x='715' y='282' font-size='12' text-anchor='middle' font-weight='normal' fill='#8c564b'>B → D−</text>
+<polyline points='790,340 740,340 740,500 318,500 318,226' fill='none' stroke='#222222' stroke-width='3' stroke-linejoin='round'/>
+<circle cx='318' cy='226' r='5' fill='#222222'/>
+<text x='530' y='494' font-size='12' text-anchor='middle' font-weight='normal' fill='#222'>wspólna masa ESP – moduł – sterownik</text>
+<rect x='70' y='520' width='190' height='78' rx='8' fill='#f7fbfc' stroke='#444' stroke-width='2' stroke-dasharray='6 4'/>
+<text x='165.0' y='542' font-size='15' text-anchor='middle' font-weight='bold' fill='#222'>DS18B20 (opcja)</text>
+<text x='165.0' y='560' font-size='11' text-anchor='middle' font-weight='normal' fill='#555'>VDD → 3V3, GND → GND</text>
+<text x='165.0' y='575' font-size='11' text-anchor='middle' font-weight='normal' fill='#555'>4,7 kΩ między DQ a 3V3</text>
+<polyline points='280,378 290,378 290,545 260,545' fill='none' stroke='#17becf' stroke-width='3' stroke-linejoin='round'/>
+<text x='296' y='540' font-size='12' text-anchor='start' font-weight='normal' fill='#17becf'>DQ</text>
+<text x='300' y='612' font-size='12' text-anchor='start' font-weight='normal' fill='#333'>• Moduł ETH/BET i panel PPX odłącz od magistrali (albo włącz w ESP „Tryb podsłuchu”).</text>
+<text x='300' y='630' font-size='12' text-anchor='start' font-weight='normal' fill='#333'>• MAX485 jest 5-woltowy: z VCC=5 V wyjście RO podaje 5 V na RX ESP (w praktyce działa, ale poza specyfikacją).</text>
+<text x='300' y='648' font-size='12' text-anchor='start' font-weight='normal' fill='#333'>  Bezpieczniej: moduł MAX3485/SP3485 zasilany z 3V3 albo dzielnik na RO.</text>
+<text x='300' y='666' font-size='12' text-anchor='start' font-weight='normal' fill='#333'>• Przy zakłóceniach: rezystory polaryzujące 680 Ω (A → VCC, B → GND), terminator 120 Ω tylko na długim kablu.</text>
+<text x='300' y='684' font-size='12' text-anchor='start' font-weight='normal' fill='#333'>• Pierwsze wgranie przez USB z odłączonym modułem RS-485 (dzieli RX/TX z USB), potem OTA.</text>
+</svg>

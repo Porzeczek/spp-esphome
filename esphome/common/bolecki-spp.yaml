@@ -1,0 +1,878 @@
+# Bolecki SPP (sterownik kotła z podajnikiem) <-> ESPHome / Home Assistant przez RS-485.
+# Wspólna część konfiguracji. NIE wgrywaj tego pliku bezpośrednio: użyj
+# bolecki-spp-wemos.yaml albo bolecki-spp-esp12f-relay-x4.yaml (one dołączają ten plik).
+#
+# ESP zastępuje moduł ETH/BET: sam odpytuje sterownik co 0,5 s. Moduł ETH (i panel PPX)
+# musi być ODŁĄCZONY od magistrali, chyba że włączysz "Tryb podsłuchu".
+# Opis protokołu: docs/PROTOKOL.md
+#
+# Wymagane podstawienia (substitutions) w pliku płytki: de_pin (DE+/RE modułu RS-485).
+# UART: GPIO1 (TX) / GPIO3 (RX), 57600 8N1. Logi tylko przez Wi-Fi.
+
+preferences:
+  flash_write_interval: 15min # rzadki zapis, żeby nie zużywać flasha
+
+logger:
+  baud_rate: 0          # UART0 zajęty przez RS-485, logi tylko przez Wi-Fi
+  level: INFO
+  logs:
+    component: ERROR
+
+api:
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "kociol-spp-awaria"
+    password: !secret ap_password
+
+captive_portal:
+
+web_server:
+  port: 80
+  version: 3
+  sorting_groups:
+    - id: g_wys
+      name: "Wyświetlacz"
+      sorting_weight: 10
+    - id: g_klaw
+      name: "Klawisze sterownika"
+      sorting_weight: 20
+    - id: g_akcje
+      name: "Akcje"
+      sorting_weight: 30
+    - id: g_temp
+      name: "Temperatury"
+      sorting_weight: 40
+    - id: g_stan
+      name: "Stan kotła"
+      sorting_weight: 50
+    - id: g_alarm
+      name: "Alarmy"
+      sorting_weight: 60
+    - id: g_opal
+      name: "Opał i podajnik"
+      sorting_weight: 70
+    - id: g_diag
+      name: "Diagnostyka i testy"
+      sorting_weight: 80
+
+uart:
+  id: rs485
+  rx_pin: GPIO3
+  tx_pin: GPIO1
+  baud_rate: 57600
+  rx_buffer_size: 512
+
+output:
+  - platform: gpio
+    pin: ${de_pin}
+    id: de_pin          # DE/RE modułu MAX485: wysoki = nadawanie
+
+globals:
+  - id: hold_key         # klawisz trzymany (0 = brak)
+    type: uint8_t
+    initial_value: '0'
+  - id: hold_until
+    type: uint32_t
+    initial_value: '0'
+  - id: last_frame_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: key_queue       # kolejka kodów klawiszy, po jednym na zapytanie
+    type: std::vector<uint8_t>
+  - id: last_key_ms     # kiedy wysłano ostatni element kolejki
+    type: uint32_t
+    initial_value: '0'
+  - id: ui_mode         # d[0]: kursor edycji (00 brak, 0x80 = linia 2, reszta = kolumna); 06 = kredka
+    type: uint8_t
+    initial_value: '0xFF'
+  - id: sp_current      # d[9]: zadana temperatura kotła (aktualna, także w trakcie edycji)
+    type: int
+    initial_value: '-1'
+  - id: sp_target       # automat zmiany nastawy
+    type: int
+    initial_value: '-1'
+  - id: sp_state        # 0 bezczynny, 1 wejście w edycję, 2 strzałki, 3 sprawdzenie zapisu
+    type: int
+    initial_value: '0'
+  - id: sp_tries
+    type: int
+    initial_value: '0'
+  - id: sp_last
+    type: int
+    initial_value: '-1'
+  - id: zb_state        # automat "nowy zbiornik": 0 bezczynny, 1 menu, 2 potwierdzanie
+    type: int
+    initial_value: '0'
+  - id: zb_tries
+    type: int
+    initial_value: '0'
+  - id: pd_state        # automat "podaj wsad": 0 bezczynny, 1 kredka, 2 menu, 3 wyjście kredką
+    type: int
+    initial_value: '0'
+  - id: pd_tries
+    type: int
+    initial_value: '0'
+  - id: last_kod        # ostatni kod błędu z d[1]
+    type: int
+    initial_value: '-1'
+  - id: log_after       # ile kolejnych odpowiedzi zalogować po teście
+    type: int
+    initial_value: '0'
+
+number:
+  - platform: template
+    name: "Zadana temperatura kotła"
+    web_server:
+      sorting_group_id: g_temp
+      sorting_weight: 2
+    id: zadana_co
+    icon: mdi:thermometer-lines
+    unit_of_measurement: "°C"
+    device_class: temperature
+    min_value: 30
+    max_value: 85
+    step: 1
+    mode: box
+    set_action:
+      - lambda: |-
+          if (id(sp_state) != 0) { ESP_LOGW("spp", "Zmiana nastawy już trwa"); return; }
+          if (id(zb_state) != 0 || id(pd_state) != 0) { ESP_LOGW("spp", "Inna operacja trwa"); return; }
+          if (id(last_kod) > 0 && id(last_kod) != 14) { ESP_LOGW("spp", "Sterownik zgłasza błąd ER%d, nie zmieniam nastawy", id(last_kod)); return; }
+          id(sp_target) = (int) x;
+          id(sp_tries) = 0;
+          id(sp_last) = -1;
+          id(sp_state) = 1;
+          ESP_LOGI("spp", "Nastawa kotła: cel %d", (int) x);
+  - platform: template
+    name: "Test: kod klawisza"
+    web_server:
+      sorting_group_id: g_diag
+      sorting_weight: 3
+    id: test_code
+    min_value: 128
+    max_value: 255
+    step: 1
+    initial_value: 128
+    optimistic: true
+    mode: box
+    entity_category: config
+
+script:
+  - id: press_key           # naciśnięcie i puszczenie klawisza
+    parameters:
+      code: int
+    then:
+      - lambda: |-
+          if (id(key_queue).size() < 40) {
+            id(key_queue).push_back((uint8_t) code);
+            id(key_queue).push_back(0x80);
+          }
+
+button:
+  - platform: template
+    name: "Klawisz w górę"
+    web_server:
+      sorting_group_id: g_klaw
+      sorting_weight: 1
+    icon: mdi:arrow-up-bold
+    on_press:
+      - script.execute: { id: press_key, code: 0x81 }
+  - platform: template
+    name: "Klawisz w dół"
+    web_server:
+      sorting_group_id: g_klaw
+      sorting_weight: 2
+    icon: mdi:arrow-down-bold
+    on_press:
+      - script.execute: { id: press_key, code: 0x82 }
+  - platform: template
+    name: "Klawisz kredka"
+    web_server:
+      sorting_group_id: g_klaw
+      sorting_weight: 3
+    icon: mdi:pencil
+    on_press:
+      - script.execute: { id: press_key, code: 0x83 }
+  - platform: template
+    name: "Klawisz menu"
+    web_server:
+      sorting_group_id: g_klaw
+      sorting_weight: 4
+    icon: mdi:menu
+    on_press:
+      - script.execute: { id: press_key, code: 0x84 }
+  - platform: template
+    name: "Kosz zasypany (nowy zbiornik)"
+    web_server:
+      sorting_group_id: g_akcje
+      sorting_weight: 2
+    icon: mdi:basket-fill
+    on_press:
+      - lambda: |-
+          if (id(sp_state) != 0 || id(zb_state) != 0 || id(pd_state) != 0) { ESP_LOGW("spp", "Inna operacja trwa"); return; }
+          if (id(last_kod) > 0 && id(last_kod) != 14) { ESP_LOGW("spp", "Nowy zbiornik: sterownik zgłasza błąd ER%d", id(last_kod)); return; }
+          if (id(ui_mode) != 0x00) { ESP_LOGW("spp", "Nowy zbiornik: sterownik nie jest na zwykłym ekranie"); return; }
+          id(zb_tries) = 0;
+          id(zb_state) = 1;
+          ESP_LOGI("spp", "Nowy zbiornik: start");
+  - platform: template
+    name: "Kasuj alarm"
+    web_server:
+      sorting_group_id: g_akcje
+      sorting_weight: 3
+    icon: mdi:alarm-light-off
+    on_press:
+      - lambda: |-
+          int k = (int) id(kod_bledu).state;
+          if (k == 0) { ESP_LOGI("spp", "Kasuj alarm: brak alarmu"); return; }
+          // ER3/ER4: każdy klawisz poza menu przywraca ustawienia fabryczne!
+          if (k == 3 || k == 4) { ESP_LOGW("spp", "Kasuj alarm: ER%d - nie naciskam kredki (reset ustawień), zrób to ręcznie wg instrukcji", k); return; }
+          if (id(sp_state) != 0 || id(zb_state) != 0 || id(pd_state) != 0) { ESP_LOGW("spp", "Inna operacja trwa"); return; }
+          id(pd_tries) = 0;
+          id(pd_state) = 10;
+          ESP_LOGI("spp", "Kasuj alarm: start");
+  - platform: template
+    name: "Podaj wsad"
+    web_server:
+      sorting_group_id: g_akcje
+      sorting_weight: 1
+    icon: mdi:screw-lag
+    on_press:
+      - lambda: |-
+          if (id(sp_state) != 0 || id(zb_state) != 0 || id(pd_state) != 0) { ESP_LOGW("spp", "Inna operacja trwa"); return; }
+          if (id(last_kod) > 0 && id(last_kod) != 14) { ESP_LOGW("spp", "Podaj wsad: sterownik zgłasza błąd ER%d", id(last_kod)); return; }
+          if (id(ui_mode) != 0x00) { ESP_LOGW("spp", "Podaj wsad: sterownik nie jest na zwykłym ekranie"); return; }
+          id(pd_tries) = 0;
+          id(pd_state) = 1;
+          ESP_LOGI("spp", "Podaj wsad: start");
+  - platform: template
+    name: "Test: wyślij kod"
+    web_server:
+      sorting_group_id: g_diag
+      sorting_weight: 4
+    entity_category: config
+    on_press:
+      - script.execute: { id: press_key, code: !lambda 'return (int) id(test_code).state;' }
+
+sensor:
+  - platform: template
+    name: "Zapas opału (sterownik)"
+    web_server:
+      sorting_group_id: g_opal
+      sorting_weight: 0
+    id: opal_kg
+    icon: mdi:basket
+    unit_of_measurement: "kg"
+    device_class: weight
+    state_class: measurement
+    accuracy_decimals: 0
+  - platform: template
+    name: "Zapas opału na dni (sterownik)"
+    web_server:
+      sorting_group_id: g_opal
+      sorting_weight: 0
+    id: opal_dni
+    icon: mdi:calendar-clock
+    unit_of_measurement: "d"
+    state_class: measurement
+    accuracy_decimals: 0
+  - platform: template
+    name: "Surowy bajt d4 (dziesiąte pieca)"
+    web_server:
+      sorting_group_id: g_diag
+      sorting_weight: 4
+    id: unk_d4
+    icon: mdi:help-circle-outline
+    accuracy_decimals: 0
+    state_class: measurement
+    entity_category: diagnostic
+  - platform: template
+    name: "Nieznane str.1 d11"
+    web_server:
+      sorting_group_id: g_diag
+      sorting_weight: 5
+    id: unk_1d11
+    icon: mdi:help-circle-outline
+    accuracy_decimals: 0
+    state_class: measurement
+    entity_category: diagnostic
+  - platform: template
+    name: "Maks. obroty dmuchawy"
+    web_server:
+      sorting_group_id: g_stan
+      sorting_weight: 6
+    id: unk_0d11
+    icon: mdi:fan
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    state_class: measurement
+  - platform: template
+    name: "Cykle podawania"
+    web_server:
+      sorting_group_id: g_opal
+      sorting_weight: 7
+    id: unk_0d12
+    icon: mdi:repeat
+    accuracy_decimals: 0
+    state_class: measurement
+  - platform: template
+    name: "Temperatura pieca"
+    web_server:
+      sorting_group_id: g_temp
+      sorting_weight: 1
+    id: t_piec
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+  - platform: template
+    name: "Temperatura CWU"
+    web_server:
+      sorting_group_id: g_temp
+      sorting_weight: 3
+    id: t_cwu
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 0
+  - platform: template
+    name: "Temperatura podajnika"
+    web_server:
+      sorting_group_id: g_temp
+      sorting_weight: 5
+    id: t_podajnik
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 0
+  - platform: template
+    name: "Moc kotła"
+    web_server:
+      sorting_group_id: g_stan
+      sorting_weight: 1
+    id: moc
+    unit_of_measurement: "%"
+    state_class: measurement
+    accuracy_decimals: 0
+  - platform: template
+    name: "Zadana temperatura CWU"
+    web_server:
+      sorting_group_id: g_temp
+      sorting_weight: 4
+    id: zadana_cwu
+    unit_of_measurement: "°C"
+    device_class: temperature
+    accuracy_decimals: 0
+  - platform: template
+    name: "Kod błędu"
+    web_server:
+      sorting_group_id: g_alarm
+      sorting_weight: 2
+    id: kod_bledu
+    icon: mdi:alert-circle-outline
+    accuracy_decimals: 0
+  - platform: template
+    name: "Przerwa między podaniami"
+    web_server:
+      sorting_group_id: g_opal
+      sorting_weight: 8
+    id: alarm_piec
+    icon: mdi:timer-outline
+    unit_of_measurement: "s"
+    device_class: duration
+    accuracy_decimals: 0
+
+binary_sensor:
+  - platform: template
+    name: "Pompa CO"
+    web_server:
+      sorting_group_id: g_stan
+      sorting_weight: 2
+    id: pompa_co
+    device_class: running
+  - platform: template
+    name: "Pompa CWU"
+    web_server:
+      sorting_group_id: g_stan
+      sorting_weight: 3
+    id: pompa_cwu
+    device_class: running
+  - platform: template
+    name: "Dmuchawa dozwolona"
+    web_server:
+      sorting_group_id: g_stan
+      sorting_weight: 4
+    id: dmuchawa
+    device_class: running
+  - platform: template
+    name: "Alarm kotła"
+    web_server:
+      sorting_group_id: g_alarm
+      sorting_weight: 1
+    id: alarm_kotla
+    device_class: problem
+  - platform: template
+    name: "Mało opału"
+    web_server:
+      sorting_group_id: g_alarm
+      sorting_weight: 4
+    id: malo_opalu
+    icon: mdi:basket-minus
+  - platform: template
+    name: "Nieznany bit d7 0x80"
+    web_server:
+      sorting_group_id: g_diag
+      sorting_weight: 8
+    id: unk_b80
+    icon: mdi:help-circle-outline
+    entity_category: diagnostic
+  - platform: template
+    name: "Komunikacja ze sterownikiem"
+    web_server:
+      sorting_group_id: g_diag
+      sorting_weight: 1
+    id: komunikacja
+    device_class: connectivity
+    entity_category: diagnostic
+    lambda: 'return id(last_frame_ms) != 0 && millis() - id(last_frame_ms) < 30000;'
+
+text_sensor:
+  - platform: template
+    name: "Wyświetlacz linia 1"
+    web_server:
+      sorting_group_id: g_wys
+      sorting_weight: 1
+    id: wys1
+  - platform: template
+    name: "Wyświetlacz linia 2"
+    web_server:
+      sorting_group_id: g_wys
+      sorting_weight: 2
+    id: wys2
+  - platform: template
+    name: "Opis alarmu"
+    web_server:
+      sorting_group_id: g_alarm
+      sorting_weight: 3
+    id: opis_alarmu
+    icon: mdi:alert
+  - platform: template
+    name: "Surowe dane"
+    web_server:
+      sorting_group_id: g_diag
+      sorting_weight: 2
+    id: surowe
+    entity_category: diagnostic
+
+switch:
+  - platform: template
+    name: "Auto-kasowanie ER14 (mało opału)"
+    id: auto_er14
+    icon: mdi:alarm-light-off-outline
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    web_server:
+      sorting_group_id: g_alarm
+      sorting_weight: 6
+  - platform: template
+    name: "Tryb podsłuchu (ESP milczy)"
+    id: sniff
+    icon: mdi:ear-hearing
+    optimistic: true
+    restore_mode: ALWAYS_OFF      # po restarcie ESP zawsze wraca do odpytywania
+    entity_category: config
+    web_server:
+      sorting_group_id: g_diag
+      sorting_weight: 2
+    on_turn_on:
+      - logger.log: "Podsłuch: ESP przestaje nadawać, loguję cudze ramki (np. panelu PPX)"
+    on_turn_off:
+      - logger.log: "Podsłuch wyłączony, ESP znów odpytuje sterownik"
+
+interval:
+  # odpytywanie sterownika (zamiast modułu ETH), co 0,5 s
+  - interval: 20ms
+    then:
+      - lambda: |-
+          // zwykle zapytanie co 500 ms; przy trzymaniu klawisza częściej (sterownik musi widzieć ciągłe naciśnięcie)
+          static uint32_t last_tx = 0;
+          if (id(sniff).state) return;   // podsłuch: magistralą rządzi panel/moduł, ESP tylko słucha
+          uint32_t now = millis();
+          bool holding = id(hold_key) != 0 && (int32_t) (id(hold_until) - now) > 0;
+          uint32_t period = holding ? 100 : 500;
+          if (now - last_tx < period) return;
+          last_tx = now;
+          if (id(hold_key) != 0 && !holding) {
+            ESP_LOGI("spp", "Trzymanie klawisza %02X: koniec", id(hold_key));
+            id(hold_key) = 0;
+            id(last_key_ms) = now;
+          }
+          if (id(log_after) > 0 && !holding) id(log_after)--;
+          uint8_t key = 0x80;
+          if (holding) {
+            key = id(hold_key);
+            id(last_key_ms) = now;
+          } else if (!id(key_queue).empty()) {
+            key = id(key_queue).front();
+            id(key_queue).erase(id(key_queue).begin());
+            id(last_key_ms) = millis();
+            if (key != 0x80) id(log_after) = 4;
+          }
+          uint8_t q[7] = {0x0D, 0x80, 0x64, key, 0x00, 0x00, 0x00};   // sterownik odpowiada tylko na adres 80, bajty 2/4/5 ignoruje
+          q[6] = q[2] + q[3] + q[4] + q[5];
+          if (key != 0x80 && !holding)
+            ESP_LOGI("spp", "TX %02X %02X %02X %02X %02X %02X %02X", q[0], q[1], q[2], q[3], q[4], q[5], q[6]);
+          id(de_pin).turn_on();
+          id(rs485).write_array(q, 7);
+          id(rs485).flush();
+          id(de_pin).turn_off();
+
+  # odbiór i dekodowanie odpowiedzi
+  - interval: 20ms
+    then:
+      - lambda: |-
+          static uint8_t buf[51];
+          static int n = 0;
+          static uint32_t t_start = 0;
+          if (n > 0 && millis() - t_start > 500) n = 0;   // zgubiona ramka
+          uint8_t c;
+          // podsłuch: wszystko, co przyszło między odpowiedziami sterownika, to cudze zapytania
+          static std::vector<uint8_t> raw;
+          static std::string last_q;
+          static uint32_t q_count = 0, q_last_log = 0;
+          auto hexs = [](const uint8_t *p, size_t len) {
+            std::string h; char b[4];
+            for (size_t i = 0; i < len; i++) { sprintf(b, "%02X ", p[i]); h += b; }
+            if (!h.empty()) h.pop_back();
+            return h;
+          };
+          while (id(rs485).available() && id(rs485).read_byte(&c)) {
+            if (id(sniff).state) {
+              raw.push_back(c);
+              size_t L = raw.size();
+              bool hdr = L >= 3 && raw[L - 3] == 0x0D && raw[L - 2] == 0x0A;
+              if (hdr || L > 96) {
+                size_t qlen = hdr ? L - 3 : L;
+                if (qlen > 0) {
+                  std::string q = hexs(raw.data(), qlen);
+                  q_count++;
+                  if (q != last_q || millis() - q_last_log > 60000) {
+                    ESP_LOGI("sniff", "%s [%u B]: %s (poprzednie x%u)", hdr ? "Zapytanie" : "Dane bez odpowiedzi",
+                             (unsigned) qlen, q.c_str(), (unsigned) q_count);
+                    last_q = q; q_count = 0; q_last_log = millis();
+                  }
+                }
+                if (hdr) raw.assign({0x0D, 0x0A, raw[L - 1]}); else raw.clear();
+              }
+            } else if (!raw.empty()) raw.clear();
+            // synchronizacja na nagłówku 0D 0A 80
+            // trzeci bajt nagłówka (adres) dowolny, żeby widzieć odpowiedzi na inne adresy
+            if (n == 0) { if (c != 0x0D) continue; t_start = millis(); }
+            else if (n == 1 && c != 0x0A) { n = (c == 0x0D) ? 1 : 0; continue; }
+            buf[n++] = c;
+            if (n < 51) continue;
+            n = 0;
+            raw.clear();   // cała odpowiedź sterownika odebrana, następne bajty to kolejne zapytanie
+
+            uint8_t sum = 0;
+            for (int i = 3; i < 50; i++) sum += buf[i];
+            if (sum != buf[50]) { ESP_LOGW("spp", "Adres %02X: zła suma kontrolna albo inny format ramki", buf[2]); continue; }
+            if (buf[2] != 0x80) {
+              ESP_LOGI("spp", "Odpowiedź z adresem %02X (inny niż 80)", buf[2]);
+            }
+            id(last_frame_ms) = millis();
+
+            auto known = [](uint8_t ch) {
+              return ch == 0xDF || ch == 0x00 || ch == 0x03 || ch == 0x04 || ch == 0x05 || ch == 0x07 || ch == 0x7F || (ch >= 32 && ch < 127);
+            };
+            // d[0] = pozycja migającego kursora edycji: bit 0x80 = linia 2, reszta = kolumna (00 = brak edycji).
+            // Potwierdzone: 0D 'ZBIORNIK CWU 45°', 89 ' POWYŻEJ 20°C', 8B ' PRIORYTET WYŁ.', 8C ' PRZEKROCZY 75°C',
+            // podawanie: 82 = liczba podań, 89 = przerwa. Edytowaną wartość ujmujemy w [ ].
+            auto txt = [](const uint8_t *p, int mark) {
+              int m_end = -1;
+              if (mark >= 0 && mark < 16 && p[mark] != ' ') { m_end = mark; while (m_end + 1 < 16 && p[m_end + 1] != ' ') m_end++; }
+              else mark = -1;
+              std::string s;
+              for (int i = 0; i < 16; i++) {
+                if (i == mark) s += '[';
+                uint8_t ch = p[i];
+                if (ch == 0xDF) s += "°";
+                else if (ch == 0x00) s += "Ą";   // "ZAŁĄCZ" (sterownik pisze "ZALĄCZ")
+                else if (ch == 0x03) s += "Ł";
+                else if (ch == 0x04) s += "Ż";   // "POWYŻEJ"
+                else if (ch == 0x05) s += "Ś";   // "NACIŚNIJ"
+                else if (ch == 0x07) s += "▼";   // własny znak, "PODAJ WSAD ▼▼▼", "▼▼▼ NACIŚNIJ"
+                else if (ch == 0x7F) s += "←";   // strzałka w ROM HD44780
+                else if (ch >= 32 && ch < 127) s += (char) ch;
+                else s += '?';
+                if (i == m_end) s += ']';
+              }
+              while (!s.empty() && s.back() == ' ') s.pop_back();
+              return s;
+            };
+            uint8_t cur = buf[35];   // d[0]
+            int mark1 = (cur != 0 && !(cur & 0x80)) ? cur : -1;
+            int mark2 = (cur & 0x80) ? (cur & 0x7F) : -1;
+            std::string l1 = txt(buf + 3, mark1), l2 = txt(buf + 19, mark2);
+            if (id(log_after) > 0) {
+              ESP_LOGI("spp", "RX adres %02X: '%s' | '%s'", buf[2], l1.c_str(), l2.c_str());
+            }
+            auto dump = [&known](const char *name, const uint8_t *p) {
+              bool unk = false;
+              for (int i = 0; i < 16; i++) if (!known(p[i])) unk = true;
+              if (!unk) return;
+              char h[16 * 3 + 1];
+              for (int i = 0; i < 16; i++) sprintf(h + 3 * i, "%02X ", p[i]);
+              h[16 * 3 - 1] = 0;
+              ESP_LOGI("spp", "%s zawiera nieznany znak, bajty: %s", name, h);
+            };
+            if (id(wys1).state != l1) {
+              dump("Linia 1", buf + 3);
+              id(wys1).publish_state(l1);
+            }
+            if (id(wys2).state != l2) {
+              {
+                const uint8_t *dd = buf + 35;
+                char hx[3 * 14 + 1];
+                for (int i = 0; i < 14; i++) sprintf(hx + 3 * i, "%02X ", dd[i]);
+                hx[3 * 14 - 1] = 0;
+                ESP_LOGI("spp", "Linia 2: '%s' -> '%s' | dane: %s", id(wys2).state.c_str(), l2.c_str(), hx);
+              }
+              dump("Linia 2", buf + 19);
+              id(wys2).publish_state(l2);
+            }
+
+            const uint8_t *d = buf + 35;   // 14 bajtów danych (jak z2 z modułu ETH)
+
+            // szukanie alarmu: loguj zmiany bajtów, które nie są pomiarami (osobno dla stron 0/1)
+            {
+              static uint8_t prev[2][14];
+              static bool have[2] = {false, false};
+              int pg = d[5] & 1;
+              if (have[pg]) {
+                std::string ch;
+                for (int i = 0; i < 14; i++) {
+                  if (i == 2 || i == 3 || i == 6 || i == 8) continue;   // moc, temperatury
+                  if (prev[pg][i] != d[i]) {
+                    char b[24];
+                    sprintf(b, " d[%d] %02X->%02X", i, prev[pg][i], d[i]);
+                    ch += b;
+                  }
+                }
+                if (!ch.empty())
+                  ESP_LOGI("spp", "Zmiana (str.%d):%s | '%s' | '%s'", pg, ch.c_str(), l1.c_str(), l2.c_str());
+              }
+              memcpy(prev[pg], d, 14);
+              have[pg] = true;
+            }
+            id(ui_mode) = d[0];
+            if (d[5] == 1) {
+              id(sp_current) = d[9];
+              if (d[0] == 0x00 && id(zadana_co).state != d[9]) id(zadana_co).publish_state(d[9]);
+            }
+            id(moc).publish_state(d[2]);
+            // d[4] = dziesiąte części temperatury pieca (0-9); rzadkie skoki >9 pomijamy
+            {
+              static uint8_t tenth = 0;
+              if (d[4] <= 9) tenth = d[4];
+              float tp = d[3] + tenth / 10.0f;
+              if (id(t_piec).state != tp) id(t_piec).publish_state(tp);
+            }
+            id(t_cwu).publish_state(d[6]);
+            id(pompa_co).publish_state(d[7] & 0x20);
+            id(pompa_cwu).publish_state(d[7] & 0x40);
+            if (id(unk_d4).state != d[4]) id(unk_d4).publish_state(d[4]);
+            if (!id(unk_b80).has_state() || id(unk_b80).state != (bool) (d[7] & 0x80)) id(unk_b80).publish_state(d[7] & 0x80);   // potwierdzone: priorytet CWU -> C0, ekran "DM. cwu CWU"
+            // d[7] 0x10: dmuchawa DOZWOLONA (gaśnie przy alarmie i w edycji), nie "kręci się"
+            if (!id(dmuchawa).has_state() || id(dmuchawa).state != (bool) (d[7] & 0x10)) id(dmuchawa).publish_state(d[7] & 0x10);
+            // stanu dmuchawy i podajnika nie ma w protokole (tylko na ekranie stanu odbiorników)
+
+            // d[1]: 0x80 = alarm (sygnał dźwiękowy?), młodsze bity = numer błędu ERnn (8D -> ER13)
+            int kod = d[1] & 0x7F;
+            bool al = kod != 0 && kod != 14;          // ER14 (mało opału) to tylko ostrzeżenie
+            if (!id(alarm_kotla).has_state() || id(alarm_kotla).state != al) id(alarm_kotla).publish_state(al);
+            bool low = kod == 14 || (id(opal_dni).has_state() && id(opal_dni).state < 1);   // zostaje po skasowaniu ER14
+            if (!id(malo_opalu).has_state() || id(malo_opalu).state != low) id(malo_opalu).publish_state(low);
+            if (isnan(id(kod_bledu).state) || (int) id(kod_bledu).state != kod) id(kod_bledu).publish_state(kod);
+            if (kod != id(last_kod)) {
+              ESP_LOGI("spp", "Błąd sterownika: d[1]=%02X, ER%d | '%s' | '%s'", d[1], kod, l1.c_str(), l2.c_str());
+              id(last_kod) = kod;
+              const char *o;
+              switch (kod) {
+                case 0:  o = "brak"; break;
+                case 1:  o = "ER1 czujnik temperatury pieca"; break;
+                case 2:  o = "ER2 czujnik temperatury CWU"; break;
+                case 3:  o = "ER3 błąd pamięci ustawień (serwis)"; break;
+                case 4:  o = "ER4 zły zapis ustawień (kasować TYLKO klawiszem menu)"; break;
+                case 5:  o = "ER5 piec wygaszony"; break;
+                case 6:  o = "ER6 przekroczona temperatura alarmu pieca"; break;
+                case 11: o = "ER11 czujnik temperatury podajnika"; break;
+                case 12: o = "ER12 przegrzanie podajnika"; break;
+                case 13: o = "ER13 zablokowany podajnik (krańcówka)"; break;
+                case 14: o = "ER14 opału na mniej niż 1 dzień"; break;
+                default: o = nullptr;
+              }
+              std::string opis = o ? std::string(o) : ("ER" + to_string(kod) + ": " + l1 + " " + l2);
+              id(opis_alarmu).publish_state(opis);
+            }
+            if (d[5] == 1) {
+              id(t_podajnik).publish_state(d[8]);
+              id(zadana_cwu).publish_state(d[12]);
+              id(opal_dni).publish_state(d[10]);
+              if (id(unk_1d11).state != d[11]) id(unk_1d11).publish_state(d[11]);       // "130Kg, 43 dni": str.1 d[10] = 2B
+            } else {
+              id(alarm_piec).publish_state(d[13] * 10);   // str.0 d[13]: co ile podajnik (s / 10)
+              id(opal_kg).publish_state(d[10]);
+              if (id(unk_0d11).state != d[11]) id(unk_0d11).publish_state(d[11]);   // maks. obroty dmuchawy %
+              if (id(unk_0d12).state != d[12]) id(unk_0d12).publish_state(d[12]);   // ilość cykli podawania        // "130Kg, 43 dni": str.0 d[10] = 82
+            }
+
+            char hex[3 * 14 + 1];
+            for (int i = 0; i < 14; i++) sprintf(hex + 3 * i, "%02X ", d[i]);
+            hex[3 * 14 - 1] = 0;
+            std::string raw(hex);
+            if (id(surowe).state != raw) id(surowe).publish_state(raw);
+          }
+
+  # automat zmiany zadanej temperatury kotła (kredka, strzałki, kredka)
+  - interval: 250ms
+    then:
+      - lambda: |-
+          if (id(sp_state) == 0) return;
+          // działamy tylko gdy kolejka pusta i minęło 1,5 s (świeża odpowiedź ze stroną 1)
+          if (!id(key_queue).empty() || millis() - id(last_key_ms) < 1500) return;
+          auto fail = [](const char *why) {
+            ESP_LOGW("spp", "Zmiana nastawy przerwana: %s", why);
+            id(sp_state) = 0;
+          };
+          switch (id(sp_state)) {
+            case 1:   // wejście w edycję kredką
+              if (id(ui_mode) == 0x06) { id(sp_state) = 2; id(sp_tries) = 0; return; }
+              if (id(ui_mode) != 0x00) { fail("sterownik nie jest na zwykłym ekranie"); return; }
+              if (++id(sp_tries) > 3) { fail("kredka nie włącza edycji"); return; }
+              id(press_key).execute(0x83);   // pierwsze naciśnięcie może tylko obudzić wyświetlacz
+              return;
+            case 2: { // strzałki
+              if (id(ui_mode) != 0x06) { id(sp_state) = 1; id(sp_tries) = 0; return; }   // edycja wygasła
+              int cur = id(sp_current);
+              if (cur < 0) return;
+              if (cur == id(sp_last)) {    // ostatnie naciśnięcia nic nie zmieniły (granica zakresu)
+                ESP_LOGW("spp", "Nastawa zatrzymała się na %d (granica sterownika?)", cur);
+                id(sp_target) = cur;
+              }
+              if (cur == id(sp_target)) { id(press_key).execute(0x83); id(sp_state) = 3; id(sp_tries) = 0; return; }
+              int diff = id(sp_target) - cur;
+              int n = std::min(abs(diff), 10);
+              for (int i = 0; i < n; i++) id(press_key).execute(diff > 0 ? 0x81 : 0x82);
+              id(sp_last) = cur;
+              return;
+            }
+            case 3:   // sprawdzenie zapisu
+              if (id(ui_mode) == 0x00 && id(sp_current) == id(sp_target)) {
+                ESP_LOGI("spp", "Nastawa kotła zapisana: %d", id(sp_target));
+                id(zadana_co).publish_state(id(sp_target));
+                id(sp_state) = 0;
+                return;
+              }
+              if (id(ui_mode) == 0x06 && ++id(sp_tries) <= 2) { id(press_key).execute(0x83); return; }
+              fail("nie udało się potwierdzić zapisu");
+              return;
+          }
+
+  - interval: 250ms   # automat "nowy zbiornik": menu -> "NOWY ZBIORNIK?" -> ▼
+    then:
+      - lambda: |-
+          if (id(zb_state) == 0) return;
+          if (!id(key_queue).empty() || millis() - id(last_key_ms) < 1500) return;
+          bool on_screen = id(wys1).state.find("ZBIORNIK") != std::string::npos;
+          switch (id(zb_state)) {
+            case 1:   // menu z ekranu głównego, pierwsze naciśnięcie może tylko obudzić wyświetlacz
+              if (on_screen) { id(zb_state) = 2; id(zb_tries) = 0; return; }
+              if (++id(zb_tries) > 3) {
+                ESP_LOGW("spp", "Nowy zbiornik przerwany: menu nie pokazuje ekranu NOWY ZBIORNIK (jest '%s')", id(wys1).state.c_str());
+                id(zb_state) = 0; return;
+              }
+              id(press_key).execute(0x84);
+              return;
+            case 2:   // potwierdzanie strzałką w dół, aż ekran zniknie
+              if (!on_screen) {
+                ESP_LOGI("spp", "Nowy zbiornik potwierdzony, ekran: '%s' | '%s'", id(wys1).state.c_str(), id(wys2).state.c_str());
+                id(zb_state) = 0; return;
+              }
+              if (++id(zb_tries) > 5) {
+                ESP_LOGW("spp", "Nowy zbiornik: ekran nie znika po 5 x ▼, przerywam");
+                id(zb_state) = 0; return;
+              }
+              ESP_LOGI("spp", "Nowy zbiornik: ▼ (%d), linia 2: '%s'", id(zb_tries), id(wys2).state.c_str());
+              id(press_key).execute(0x82);
+              return;
+          }
+
+  - interval: 250ms   # automat "podaj wsad": kredka (edycja) -> menu -> "PODAJ WSAD" -> kredka
+    then:
+      - lambda: |-
+          if (id(pd_state) == 0) return;
+          if (!id(key_queue).empty() || millis() - id(last_key_ms) < 1500) return;
+          switch (id(pd_state)) {
+            case 1:   // wejście w edycję kredką
+              if (id(ui_mode) == 0x06) { id(pd_state) = 2; id(pd_tries) = 0; return; }
+              if (id(ui_mode) != 0x00 || ++id(pd_tries) > 3) {
+                ESP_LOGW("spp", "Podaj wsad przerwany: nie udało się wejść w edycję");
+                id(pd_state) = 0; return;
+              }
+              id(press_key).execute(0x83);
+              return;
+            case 2:   // menu w trybie edycji podaje opał (napis "PODAJ WSAD" to tylko podpowiedź w edycji)
+              if (id(ui_mode) != 0x06) {
+                ESP_LOGW("spp", "Podaj wsad przerwany: edycja się zamknęła (tryb %02X)", id(ui_mode));
+                id(pd_state) = 0; return;
+              }
+              ESP_LOGI("spp", "Podaj wsad: menu, ekran: '%s' | '%s'", id(wys1).state.c_str(), id(wys2).state.c_str());
+              id(press_key).execute(0x84);
+              id(pd_state) = 3; id(pd_tries) = 0;
+              return;
+            case 10:  // kasowanie alarmu kredką (pierwsze naciśnięcie może tylko obudzić wyświetlacz)
+              if ((int) id(kod_bledu).state == 0) {
+                ESP_LOGI("spp", "Alarm skasowany, ekran: '%s' | '%s'", id(wys1).state.c_str(), id(wys2).state.c_str());
+                id(pd_state) = 0; return;
+              }
+              if (++id(pd_tries) > 3) {
+                ESP_LOGW("spp", "Kasuj alarm: kredka nie kasuje alarmu (kod %d)", (int) id(kod_bledu).state);
+                id(pd_state) = 0; return;
+              }
+              id(press_key).execute(0x83);
+              return;
+            case 3:   // wyjście z edycji drugą kredką
+              if (id(ui_mode) == 0x00) {
+                ESP_LOGI("spp", "Podaj wsad: koniec, ekran: '%s' | '%s'", id(wys1).state.c_str(), id(wys2).state.c_str());
+                id(pd_state) = 0; return;
+              }
+              if (++id(pd_tries) > 3) {
+                ESP_LOGW("spp", "Podaj wsad: kredka nie zamyka edycji (tryb %02X)", id(ui_mode));
+                id(pd_state) = 0; return;
+              }
+              id(press_key).execute(0x83);
+              return;
+          }
+
+  - interval: 1s      # auto-kasowanie ER14: komunikat zasłania ekran, a nie jest krytyczny
+    then:
+      - lambda: |-
+          static uint32_t since = 0;      // kiedy ER14 się pojawił / ostatnia próba
+          static int rounds = 0;
+          if (!id(auto_er14).state || id(last_kod) != 14) { since = 0; rounds = 0; return; }
+          if (rounds >= 3) return;        // nie udało się 3 razy: zostawiamy, nie klikamy w kółko
+          if (since == 0) { since = millis(); return; }
+          if (millis() - since < 10000) return;   // 10 s, żeby HA zdążył odnotować ER14
+          if (id(sp_state) != 0 || id(zb_state) != 0 || id(pd_state) != 0) return;
+          rounds++;
+          ESP_LOGI("spp", "Auto-kasowanie ER14 (mało opału), próba %d", rounds);
+          id(pd_tries) = 0;
+          id(pd_state) = 10;   // ten sam automat co przycisk "Kasuj alarm" (kredka)
+          since = millis();    // jeśli się nie uda, kolejna próba za 10 s

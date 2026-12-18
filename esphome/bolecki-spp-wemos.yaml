@@ -1,0 +1,34 @@
+# Bolecki SPP -> Home Assistant: Wemos D1 mini (ESP8266) + moduł RS-485 (MAX485 / MAX3485).
+# Schemat: docs/schemat-wemos.svg
+#
+#   D1 mini  TX (GPIO1) -> DI      RX (GPIO3) <- RO      D1 (GPIO5) -> DE+RE (zwarte, 10 kΩ do GND)
+#   A -> D+ sterownika, B -> D- sterownika, GND -> GND sterownika
+#
+# Pierwsze wgranie przez USB rób z ODŁĄCZONYM modułem RS-485 (dzieli linie RX/TX z USB),
+# następne aktualizacje przez Wi-Fi (OTA).
+
+substitutions:
+  name: kociol-spp
+  friendly_name: Kocioł SPP
+  de_pin: GPIO5          # D1
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+esp8266:
+  board: d1_mini
+  restore_from_flash: true    # ustawienia przełączników przetrwają restart
+
+packages:
+  bolecki: !include common/bolecki-spp.yaml
+
+# Opcjonalnie: czujnik DS18B20 (np. temperatura za zaworem / w kotłowni) na D2 (GPIO4),
+# z rezystorem 4,7 kΩ między DQ a 3V3. Odkomentuj, jeśli podłączasz.
+# one_wire:
+#   - platform: gpio
+#     pin: GPIO4
+# sensor:
+#   - platform: dallas_temp
+#     name: "Temperatura DS18B20"
+#     update_interval: 10s

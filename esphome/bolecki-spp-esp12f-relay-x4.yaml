@@ -1,0 +1,66 @@
+# Bolecki SPP -> Home Assistant: płytka ESP12F_Relay_X4 (ESP8266, 4 przekaźniki) + moduł RS-485.
+# Schemat: docs/schemat-esp12f-relay-x4.svg
+#
+#   TX (GPIO1) -> DI    RX (GPIO3) <- RO    GPIO5 -> DE+RE (zwarte, 10 kΩ do GND)
+#   A -> D+ sterownika, B -> D- sterownika, GND -> GND sterownika
+#   Przekaźniki: RY1 GPIO16, RY2 GPIO14, RY3 GPIO12, RY4 GPIO13
+#
+# Pierwsze wgranie: przejściówka USB-UART na złącze programowania (IO0 do GND przy włączaniu),
+# moduł RS-485 wtedy odłączony. Potem aktualizacje przez Wi-Fi (OTA).
+
+substitutions:
+  name: kociol-spp
+  friendly_name: Kocioł SPP
+  de_pin: GPIO5
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+esp8266:
+  board: esp12e
+  restore_from_flash: true    # ustawienia przełączników przetrwają restart
+
+packages:
+  bolecki: !include common/bolecki-spp.yaml
+
+# Przekaźniki płytki: wolne do własnego użytku (np. zawór mieszający, restart sterownika).
+# Po restarcie ESP zawsze wyłączone.
+switch:
+  - platform: gpio
+    pin: GPIO16
+    name: "Przekaźnik RY1"
+    restore_mode: ALWAYS_OFF
+    web_server:
+      sorting_group_id: g_diag
+      sorting_weight: 10
+  - platform: gpio
+    pin: GPIO14
+    name: "Przekaźnik RY2"
+    restore_mode: ALWAYS_OFF
+    web_server:
+      sorting_group_id: g_diag
+      sorting_weight: 11
+  - platform: gpio
+    pin: GPIO12
+    name: "Przekaźnik RY3"
+    restore_mode: ALWAYS_OFF
+    web_server:
+      sorting_group_id: g_diag
+      sorting_weight: 12
+  - platform: gpio
+    pin: GPIO13
+    name: "Przekaźnik RY4"
+    restore_mode: ALWAYS_OFF
+    web_server:
+      sorting_group_id: g_diag
+      sorting_weight: 13
+
+# Opcjonalnie: czujnik DS18B20 na GPIO4 (4,7 kΩ między DQ a 3V3). Odkomentuj, jeśli podłączasz.
+# one_wire:
+#   - platform: gpio
+#     pin: GPIO4
+# sensor:
+#   - platform: dallas_temp
+#     name: "Temperatura DS18B20"
+#     update_interval: 10s
