@@ -257,7 +257,9 @@ Pierwszy podsłuch panelu (na stole):
 - **Bajt 5 = nocne obniżenie temperatury kotła w °C.** Panel z obniżeniem −9 wysłał `09` o
   północy i `00` o 7:00. Po zmianie w panelu na −7 przyszło `07`. Działa od razu: moc spadła
   z 48 % do 0 % przy 57 °C (zadana 60 − 7). Sterownik odejmuje je wewnętrznie: moc liczy względem obniżonej zadanej,
-  a `d9` (zadana) się nie zmienia.
+  a `d9` (zadana) się nie zmienia. Sprawdzone z komputera: `b5=05` przy 58 °C od razu dało moc
+  0 %, przy 55 °C 4 %. `b5=07` przy 52 °C dało 24 % zamiast 100 %. Obniżenia nie widać w żadnym
+  bajcie danych (także str.0 d8/d9), więc odczytać je można tylko z zachowania mocy.
 - Obniżenia temperatury pokojowej panel nie wysyła. Liczy sam i przekazuje tylko wynik w bajcie 2.
 - Powyżej ok. 70 °C sterownik włącza pompę CO mimo blokady (bajt 2 = `00`). To ochrona przed
   przegrzaniem. W `d7` zapala się bit `0x20`. Po spadku poniżej ok. 70 °C wraca „r.p”.
