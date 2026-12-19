@@ -248,5 +248,14 @@ Pierwszy podsłuch panelu (na stole):
   wysyła `83`/`84`). Bit 7 bajtu 3 może więc odróżniać bramkę od panelu.
 - „Podaj wsad” z panelu to zwykłe naciśnięcia: kredka (d0 = `06`, linia 2 „PODAJ WSAD ▼▼▼”),
   potem menu. Podajnik ruszył, a w `d7` zapalił się bit `0x10`.
-- Podczas tego testu bajty 2, 4 i 5 się nie zmieniały. To w nich spodziewamy się danych regulatora
-  pokojowego (obniżenia, blokady pompy).
+- **Bajt 2 = zapotrzebowanie z regulatora pokojowego.** `00`: w pokoju ciepło, pompa CO
+  zablokowana („r.p”). `64` (100): pompa wolna. Zmienił się z `00` na `64`, gdy panel skończył noc
+  i zadana pokojowa wzrosła powyżej bieżącej. ETH wysyła stale `64`, więc nigdy nie blokuje pompy.
+  Możliwe, że wartości pośrednie (0–100 %) też coś znaczą, np. paski stref w BET. Niesprawdzone.
+- **Bajt 5 = nocne obniżenie temperatury kotła w °C.** Panel z obniżeniem −9 wysłał `09` o
+  północy i `00` o 7:00. Sterownik odejmuje je wewnętrznie: moc liczy względem obniżonej zadanej,
+  a `d9` (zadana) się nie zmienia.
+- Obniżenia temperatury pokojowej panel nie wysyła. Liczy sam i przekazuje tylko wynik w bajcie 2.
+- Przy ok. 72 °C sterownik włączył pompę CO mimo blokady (bajt 2 = `00`). To prawdopodobnie
+  ochrona przed przegrzaniem. W `d7` zapalił się bit `0x20`.
+- Bajt 4 (`FF`) nie zmienił się w żadnym teście. Do sprawdzenia: blokada CWU, cykle pompy.
