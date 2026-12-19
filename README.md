@@ -99,8 +99,8 @@ Urządzenie ma też własną stronę WWW (port 80), z encjami pogrupowanymi tak 
 
 ## Do zbadania
 
-- Pełny test na prawdziwym kotle blokad pomp i obniżenia z ESP (na stole działają w formacie
-  panelu; na kotle do sprawdzenia po wgraniu).
+- Dłuższy test obniżenia temperatury z ESP (blokady pomp, klawisze i podawanie w formacie
+  panelu są sprawdzone).
 - Polecenie wyłączenia kotła: bramka BET umiała to zrobić zdalnie, ramka nieznana.
 - Znaczenie bajtu 4 zapytania (panel wysyła `FF`, ETH `00`; nie widać różnicy).
 - Nieznane: strona 1 `d11` i `d13`, strona 0 `d8` i `d9`, znaki `01`, `02`, `06`.
