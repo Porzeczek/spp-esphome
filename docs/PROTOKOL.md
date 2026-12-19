@@ -99,7 +99,7 @@ Strona 1 (`d5 = 1`):
 |---|---|
 | d8 | temperatura podajnika, °C |
 | d9 | zadana temperatura kotła, °C |
-| d10 | zapas opału w dniach (szacunek sterownika) |
+| d10 | zapas opału (szacunek sterownika): w dniach, a z bitem `0x80` w godzinach (`94` = 20 h, na ekranie „20h”) |
 | d11 | (?) w naszych sterownikach stale 3 |
 | d12 | zadana temperatura CWU, °C |
 | d13 | (?) 0 |

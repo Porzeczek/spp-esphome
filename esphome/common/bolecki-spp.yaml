@@ -301,7 +301,7 @@ sensor:
     icon: mdi:calendar-clock
     unit_of_measurement: "d"
     state_class: measurement
-    accuracy_decimals: 0
+    accuracy_decimals: 1
   - platform: template
     name: "Surowy bajt d4 (dziesiąte pieca)"
     web_server:
@@ -782,7 +782,8 @@ interval:
             if (d[5] == 1) {
               id(t_podajnik).publish_state(d[8]);
               id(zadana_cwu).publish_state(d[12]);
-              id(opal_dni).publish_state(d[10]);
+              // bit 0x80 = wartość w godzinach (ekran "20h" -> 0x94), inaczej w dniach ("43 dni" -> 0x2B)
+              id(opal_dni).publish_state((d[10] & 0x80) ? (d[10] & 0x7F) / 24.0f : d[10]);
               if (id(unk_1d11).state != d[11]) id(unk_1d11).publish_state(d[11]);       // "130Kg, 43 dni": str.1 d[10] = 2B
             } else {
               id(alarm_piec).publish_state(d[13] * 10);   // str.0 d[13]: co ile podajnik (s / 10)
