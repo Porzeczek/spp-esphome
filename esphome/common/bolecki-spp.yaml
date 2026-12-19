@@ -150,6 +150,26 @@ number:
           id(sp_state) = 1;
           ESP_LOGI("spp", "Nastawa kotła: cel %d", (int) x);
   - platform: template
+    # bajt 5 zapytania (jak w panelu PPX): obniżenie zadanej kotła o tyle °C, działa od razu.
+    # Sterownik NIE pokazuje go nigdzie (d9 zostaje bez zmian), więc stan widać tylko tutaj.
+    # Po restarcie ESP zawsze 0; po ~10 s bez zapytań sterownik sam przestaje je uwzględniać.
+    name: "Obniżenie temperatury kotła"
+    web_server:
+      sorting_group_id: g_temp
+      sorting_weight: 3
+    id: obnizenie
+    icon: mdi:thermometer-chevron-down
+    unit_of_measurement: "°C"
+    min_value: 0
+    max_value: 20
+    step: 1
+    initial_value: 0
+    restore_value: false
+    optimistic: true
+    mode: box
+    on_value:
+      - lambda: 'ESP_LOGI("spp", "Obniżenie kotła (bajt 5): %d °C", (int) x);'
+  - platform: template
     name: "Test: kod klawisza"
     web_server:
       sorting_group_id: g_diag
@@ -481,6 +501,35 @@ switch:
       sorting_group_id: g_alarm
       sorting_weight: 6
   - platform: template
+    # bajt 2 zapytania = zgoda regulatora pokojowego na pompę CO (00 = blokada, na ekranie "r.p" w polu C.O).
+    # Powyżej ~70 °C sterownik i tak włącza pompę (ochrona przed przegrzaniem).
+    name: "Blokada pompy CO"
+    id: blok_co
+    icon: mdi:pump-off
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    web_server:
+      sorting_group_id: g_stan
+      sorting_weight: 20
+    on_turn_on:
+      - logger.log: "Blokada pompy CO (bajt 2 = 00)"
+    on_turn_off:
+      - logger.log: "Pompa CO dozwolona (bajt 2 = 64)"
+  - platform: template
+    # bit 0x40 bajtu 3 zapytania = blokada pompy CWU (na ekranie "r.p" w polu CWU)
+    name: "Blokada pompy CWU"
+    id: blok_cwu
+    icon: mdi:pump-off
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    web_server:
+      sorting_group_id: g_stan
+      sorting_weight: 21
+    on_turn_on:
+      - logger.log: "Blokada pompy CWU (bajt 3 | 0x40)"
+    on_turn_off:
+      - logger.log: "Pompa CWU dozwolona"
+  - platform: template
     name: "Tryb podsłuchu (ESP milczy)"
     id: sniff
     icon: mdi:ear-hearing
@@ -524,7 +573,16 @@ interval:
             id(last_key_ms) = millis();
             if (key != 0x80) id(log_after) = 4;
           }
-          uint8_t q[7] = {0x0D, 0x80, 0x64, key, 0x00, 0x00, 0x00};   // sterownik odpowiada tylko na adres 80, bajty 2/4/5 ignoruje
+          // zapytanie jak z regulatora pokojowego: 0D 80 b2 b3 b4 b5 suma
+          //   b2 = zgoda na pompę CO (00 = blokada "r.p", każda inna wartość = wolno)
+          //   b3 = 0x80 (znacznik ETH) | 0x40 blokada CWU | kod klawisza 1..4
+          //   b4 = 00 (panel PPX wysyła FF, znaczenie nieznane, bez widocznego efektu)
+          //   b5 = obniżenie zadanej kotła w °C
+          // Po ~10 s bez zapytań sterownik pokazuje "*" i porzuca te polecenia (blokady, obniżenie).
+          uint8_t b2 = id(blok_co).state ? 0x00 : 0x64;
+          uint8_t b3 = key | (id(blok_cwu).state ? 0x40 : 0x00);
+          uint8_t b5 = id(obnizenie).has_state() ? (uint8_t) id(obnizenie).state : 0;
+          uint8_t q[7] = {0x0D, 0x80, b2, b3, 0x00, b5, 0x00};
           q[6] = q[2] + q[3] + q[4] + q[5];
           if (key != 0x80 && !holding)
             ESP_LOGI("spp", "TX %02X %02X %02X %02X %02X %02X %02X", q[0], q[1], q[2], q[3], q[4], q[5], q[6]);

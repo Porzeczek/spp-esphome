@@ -30,7 +30,11 @@ text and 14 status bytes, and emulates keypad presses. Protocol notes (in Polish
 - „Podaj wsad”;
 - „Kosz zasypany (nowy zbiornik)”;
 - „Kasuj alarm”, który odmawia przy ER3/ER4, bo tam zły klawisz kasuje ustawienia;
-- opcjonalne automatyczne kasowanie ostrzeżenia ER14 (mało opału).
+- opcjonalne automatyczne kasowanie ostrzeżenia ER14 (mało opału);
+- jak panel pokojowy PPX: „Blokada pompy CO”, „Blokada pompy CWU” (na ekranie „r.p”) i
+  „Obniżenie temperatury kotła” (0–20 °C, np. na noc). Po restarcie ESP wszystko jest wyłączone,
+  a po ok. 10 s bez komunikacji sterownik sam przestaje je uwzględniać. Obniżenia sterownik
+  nigdzie nie pokazuje (zadana na ekranie zostaje ta sama).
 
 **Diagnostyka:**
 - surowe bajty, nieznane pola jako osobne encje;
@@ -90,10 +94,9 @@ Urządzenie ma też własną stronę WWW (port 80), z encjami pogrupowanymi tak 
 
 ## Do zbadania
 
-- Ramki panelu pokojowego PPX: blokada pompy „r.p”, nocne obniżenia. Mogłoby to dać sterowanie
-  bez „klikania” po menu.
+- Pełny test na prawdziwym kotle blokad pomp i obniżenia z ESP (na stole działają).
 - Polecenie wyłączenia kotła: bramka BET umiała to zrobić zdalnie, ramka nieznana.
-- Znaczenie bajtów 2–5 zapytania (np. `KK = 00` vs `80`) w długich testach, min. 15 min na wartość.
+- Znaczenie bajtu 4 zapytania (panel wysyła `FF`, ETH `00`; nie widać różnicy).
 - Nieznane: `d7` bit `0x80`, strona 1 `d11` i `d13`, strona 0 `d8` i `d9`, znaki `01`, `02`, `06`.
 
 Nowe ustalenia i logi z innych wersji sterownika są mile widziane. Załóż issue albo pull request.
