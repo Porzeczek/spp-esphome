@@ -286,8 +286,9 @@ Pierwszy podsłuch panelu (na stole):
   `05`–`0F` i `85`–`8F`, bity `0x08`/`0x10`/`0x20`, bajt 4 `00`–`08`. Sterownik reaguje tylko na
   klawisze `01`–`04`. Zapytania z klawiszem `04` co 0,1 s to szybkie pojedyncze naciśnięcia, a nie
   przytrzymanie, także w formacie panelu.
-- Sterownik uwzględnia bajty 2, 3 (`0x40`) i 5 tylko przy włączonym „REG. POKOJOWY” w ustawieniach
-  przy włączaniu. Na kotle z tą opcją wyłączoną blokada CO przy 50 °C nie dała „r.p”.
+- „REG. POKOJOWY” (ustawienia przy włączaniu) ma m.in. wartości BRAK, ZWYKŁY (styk) i PPX;
+  według forum BET wymaga PPX. Testy na stole były przy PPX. Na kotle (inny egzemplarz sterownika)
+  blokada CO z ESP przy 50 °C nie dała „r.p” — przyczyna do ustalenia.
 - Bit `0x80` w bajcie 3 (ramka jak ETH) nie wyłącza obsługi bajtów 2 i 5. Blokada i obniżenie
   działają tak samo.
 - Bajt 4 (`FF`) nie zmienił się w żadnym teście. Do sprawdzenia: cykle pompy CO.
