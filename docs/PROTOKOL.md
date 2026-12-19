@@ -288,7 +288,8 @@ Pierwszy podsłuch panelu (na stole):
   przytrzymanie, także w formacie panelu.
 - „REG. POKOJOWY” (ustawienia przy włączaniu) ma wartości PPX, „ZWARTY = POMPA WŁ” (styk termostatu) i BRAK;
   według forum BET wymaga PPX. Testy na stole były przy PPX. Na kotle (inny egzemplarz sterownika)
-  blokada CO z ESP przy 50 °C nie dała „r.p” — przyczyna do ustalenia.
+  blokada CO z ESP przy 50 °C nie dała „r.p”, choć dokładnie ta sama ramka (`0D 80 00 80 00 00 80`,
+  jak z ESP) na stole „r.p” daje. Różnica leży więc w sterowniku na kotle: ustawienie albo wersja programu.
 - Bit `0x80` w bajcie 3 (ramka jak ETH) nie wyłącza obsługi bajtów 2 i 5. Blokada i obniżenie
   działają tak samo.
 - Bajt 4 (`FF`) nie zmienił się w żadnym teście. Do sprawdzenia: cykle pompy CO.
