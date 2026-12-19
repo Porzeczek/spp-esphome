@@ -19,7 +19,7 @@ text and 14 status bytes, and emulates keypad presses. Protocol notes (in Polish
 - temperatura kotła (z dziesiątymi), CWU i podajnika;
 - zadana kotła i CWU;
 - moc kotła;
-- praca pomp CO i CWU, dmuchawa dozwolona;
+- praca pomp CO i CWU oraz podajnika;
 - kod błędu z opisem i sensor „alarm kotła”;
 - szacowany zapas opału (kg i dni), obroty dmuchawy, cykle podawania, przerwa między podaniami;
 - treść obu linii wyświetlacza, z polskimi znakami, a w trybie edycji wartość w `[nawiasach]`.
@@ -38,7 +38,7 @@ text and 14 status bytes, and emulates keypad presses. Protocol notes (in Polish
 - „Tryb podsłuchu”: ESP przestaje nadawać i loguje ramki innych urządzeń, np. panelu PPX.
 
 **Nie da się:** wyłączyć ani włączyć sterownika zdalnie, bo przytrzymania klawisza nie da się
-wysłać przez magistralę. Nie ma też odczytu faktycznej pracy dmuchawy i podajnika.
+wysłać przez magistralę. Nie ma też odczytu pracy dmuchawy (widać ją tylko jako „DM.” na ekranie).
 Szczegóły są w [docs/PROTOKOL.md](docs/PROTOKOL.md).
 
 ## Sprzęt

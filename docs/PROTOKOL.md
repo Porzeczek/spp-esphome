@@ -91,7 +91,7 @@ Bajty `d0–d7` znaczą to samo na obu stronach, a `d8–d13` zależą od strony
 | d4 | dziesiąte części temperatury kotła (0–9); sporadycznie wartości 30/35, do pominięcia |
 | d5 | numer strony: 0 lub 1 |
 | d6 | temperatura CWU, °C |
-| d7 | bity: `0x20` pompa CO pracuje, `0x40` pompa CWU pracuje, `0x10` najpewniej podajnik pracuje. Na stole zapalał się dokładnie razem z „POD.” na ekranie. Wcześniej braliśmy go za „dmuchawa dozwolona”, bo gaśnie przy alarmie i w edycji, a to pasuje też do podajnika. Do potwierdzenia na kotle, `0x80` (?) zawsze 1 |
+| d7 | bity: `0x20` pompa CO pracuje, `0x40` pompa CWU pracuje, `0x10` podajnik pracuje (sprawdzone na kotle i na stole: zapala się na czas podania, razem z „POD.” na ekranie), `0x80` (?) zawsze 1 |
 
 Strona 1 (`d5 = 1`):
 
@@ -114,7 +114,7 @@ Strona 0 (`d5 = 0`):
 | d12 | liczba cykli podawania |
 | d13 | przerwa między podaniami w sekundach ÷ 10 (np. `19` = 250 s) |
 
-**Nie ma w danych:** faktycznej pracy dmuchawy i podajnika, progu temperatury alarmowej, progu
+**Nie ma w danych:** faktycznej pracy dmuchawy, progu temperatury alarmowej, progu
 załączania pompy CO, parametrów priorytetu CWU ani stanu blokady pompy przez regulator pokojowy (r.p).
 Część z nich widać tylko jako tekst w menu.
 
