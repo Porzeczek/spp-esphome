@@ -46,7 +46,7 @@ RTS_MS = float(next((a[5:] for a in sys.argv if a.startswith("--ms=")), 3))
 PERIOD = 2.0
 CHARS = {0xDF: "°", 0x00: "Ą", 0x03: "Ł", 0x04: "Ż", 0x05: "Ś", 0x07: "▼", 0x7F: "←"}
 KEYS = {"gora": 0x01, "dol": 0x02, "kredka": 0x03, "menu": 0x04}
-NOISY = (2, 3, 4, 6, 8)   # moc, temperatury: zmieniają się same, nie wypisuj ich zmian
+NOISY = (2, 3, 4, 6)   # moc, temperatury: zmieniają się same, nie wypisuj ich zmian (d8 tylko na str.1)
 
 log = open(f"test_ramek_{datetime.datetime.now():%Y%m%d_%H%M%S}.log", "w", encoding="utf-8")
 lock = threading.Lock()
@@ -80,7 +80,7 @@ def build(b3_extra=0):
 last_raw = b""
 
 
-def read_response(ser, timeout=0.3):
+def read_response(ser, timeout=0.8):   # sterownik czasem odpowiada z opóźnieniem
     global last_raw
     buf = bytearray()
     end = time.time() + timeout
@@ -133,7 +133,7 @@ def poller(ser):
             prev = last_data.get(pg)
             if prev != d:
                 ch = [f"d{n} {prev[n]:02X}->{d[n]:02X}" for n in range(14)
-                      if prev and prev[n] != d[n] and n not in NOISY]
+                      if prev and prev[n] != d[n] and n not in NOISY and not (n == 8 and pg == 1)]
                 if prev is None or ch:
                     out(f"  dane str.{pg}: {hx(d)}" + ("  zmiany: " + ", ".join(ch) if ch else ""))
                 last_data[pg] = d

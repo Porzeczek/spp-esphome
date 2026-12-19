@@ -251,7 +251,9 @@ Pierwszy podsłuch panelu (na stole):
 - **Bajt 2 = zapotrzebowanie z regulatora pokojowego.** `00`: w pokoju ciepło, pompa CO
   zablokowana („r.p”). `64` (100): pompa wolna. Zmienił się z `00` na `64`, gdy panel skończył noc
   i zadana pokojowa wzrosła powyżej bieżącej. ETH wysyła stale `64`, więc nigdy nie blokuje pompy.
-  Możliwe, że wartości pośrednie (0–100 %) też coś znaczą, np. paski stref w BET. Niesprawdzone.
+  Sprawdzone z komputera (`tools/test_ramek.py`): wartości `19`, `32` i `4B` (25/50/75 %) przez
+  2 min działały jak `64`, pompa pracowała bez przerwy. Każda wartość różna od zera = pompa wolna,
+  przynajmniej w tej skali czasu.
 - **Bajt 5 = nocne obniżenie temperatury kotła w °C.** Panel z obniżeniem −9 wysłał `09` o
   północy i `00` o 7:00. Po zmianie w panelu na −7 przyszło `07`. Działa od razu: moc spadła
   z 48 % do 0 % przy 57 °C (zadana 60 − 7). Sterownik odejmuje je wewnętrznie: moc liczy względem obniżonej zadanej,
@@ -273,4 +275,9 @@ Pierwszy podsłuch panelu (na stole):
   sterownik i powtarzał ostatnie polecenie.
 - Po ponownym podłączeniu panel najpierw wysłał ramkę bez obniżenia (`00 00 FF 00`), a ok. 4 s
   później właściwą (`00 00 FF 07`). Blokada wróciła od razu.
+- Sterownik przyjmuje blokadę pompy (bajt 2) i obniżenie (bajt 5) z ramki wysłanej z komputera
+  tak samo jak od panelu. Z bitem `0x80` w bajcie 3 (ramka jak ETH) blokada najpewniej nie działa.
+  Do potwierdzenia.
+- Na stole bez podajnika tłokowego sterownik zgłaszał ER13 („ZABLOKOWANY PODAJNIK”) i czasem
+  odpowiadał z opóźnieniem albo wcale przez kilka–kilkadziesiąt sekund.
 - Bajt 4 (`FF`) nie zmienił się w żadnym teście. Do sprawdzenia: cykle pompy CO.
