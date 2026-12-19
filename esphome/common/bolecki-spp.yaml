@@ -580,16 +580,18 @@ interval:
             if (key != 0x80) id(log_after) = 4;
           }
           // zapytanie jak z regulatora pokojowego: 0D 80 b2 b3 b4 b5 suma
-          // sprawdzone na stole przy "REG. POKOJOWY: PPX"; na kotle blokada CO na razie nie daje "r.p" (do zbadania)
+          // działają tylko przy "REG. POKOJOWY: PPX" i ramce jak z panelu (b4 = FF, b3 bez 0x80)
           //   b2 = zgoda na pompę CO (00 = blokada "r.p", każda inna wartość = wolno)
-          //   b3 = 0x80 (znacznik ETH) | 0x40 blokada CWU | kod klawisza 1..4
-          //   b4 = 00 (panel PPX wysyła FF, znaczenie nieznane, bez widocznego efektu)
+          //   b3 = 0x40 blokada CWU | kod klawisza 1..4 (bez bitu 0x80, jak panel)
+          //   b4 = FF jak panel
+          // Ramka jak z ETH (b3 z bitem 0x80, b4 = 00) wyłącza obsługę blokad i obniżenia
+          // (sprawdzone na stole bez panelu), dlatego ESP udaje panel PPX.
           //   b5 = obniżenie zadanej kotła w °C
           // Po ~10 s bez zapytań sterownik pokazuje "*" i porzuca te polecenia (blokady, obniżenie).
           uint8_t b2 = id(blok_co).state ? 0x00 : 0x64;
-          uint8_t b3 = key | (id(blok_cwu).state ? 0x40 : 0x00);
+          uint8_t b3 = (key & 0x7F) | (id(blok_cwu).state ? 0x40 : 0x00);   // wewnętrzne kody 0x8x -> 0x0x
           uint8_t b5 = id(obnizenie).has_state() ? (uint8_t) id(obnizenie).state : 0;
-          uint8_t q[7] = {0x0D, 0x80, b2, b3, 0x00, b5, 0x00};
+          uint8_t q[7] = {0x0D, 0x80, b2, b3, 0xFF, b5, 0x00};
           static int last_flags = -1;   // log ramki przy każdej zmianie blokad / obniżenia
           int flags = (b2 << 16) | ((b3 & 0x40) << 8) | b5;
           bool flags_changed = flags != last_flags;

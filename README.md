@@ -36,8 +36,8 @@ text and 14 status bytes, and emulates keypad presses. Protocol notes (in Polish
   „Obniżenie temperatury kotła” (0–20 °C, np. na noc). Po restarcie ESP wszystko jest wyłączone,
   a po ok. 10 s bez komunikacji sterownik sam przestaje je uwzględniać. Obniżenia sterownik
   nigdzie nie pokazuje (zadana na ekranie zostaje ta sama).
-  Na stole działa przy „REG. POKOJOWY: PPX”. Na prawdziwym kotle blokada CO na razie nie
-  daje „r.p” — przyczyna do ustalenia.
+  Wymaga „REG. POKOJOWY: PPX” w sterowniku. ESP wysyła zapytania w formacie panelu PPX, bo ramka
+  w formacie ETH wyłącza obsługę tych poleceń.
 
 **Diagnostyka:**
 - surowe bajty, nieznane pola jako osobne encje;
@@ -99,8 +99,8 @@ Urządzenie ma też własną stronę WWW (port 80), z encjami pogrupowanymi tak 
 
 ## Do zbadania
 
-- Pełny test na prawdziwym kotle blokad pomp i obniżenia z ESP (na stole działają, na kotle
-  na razie nie).
+- Pełny test na prawdziwym kotle blokad pomp i obniżenia z ESP (na stole działają w formacie
+  panelu; na kotle do sprawdzenia po wgraniu).
 - Polecenie wyłączenia kotła: bramka BET umiała to zrobić zdalnie, ramka nieznana.
 - Znaczenie bajtu 4 zapytania (panel wysyła `FF`, ETH `00`; nie widać różnicy).
 - Nieznane: strona 1 `d11` i `d13`, strona 0 `d8` i `d9`, znaki `01`, `02`, `06`.

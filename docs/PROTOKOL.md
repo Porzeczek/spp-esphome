@@ -267,7 +267,7 @@ Pierwszy podsłuch panelu (na stole):
 - **Bajt 3, bit `0x40` = blokada pompy CWU** (nocna blokada CWU w panelu). Przykładowa ramka
   `0D 80 00 40 FF 09 48`. Na ekranie, w polu pompy CWU, pojawia się „r.p”, a w `d7` gaśnie bit
   `0x40`. Bajt 3 to więc nie tylko kod klawisza: w młodszych bitach jest klawisz (`01`–`04`),
-  a w starszych flagi. Bit `0x80` wysyła ETH, panel nie. Jego znaczenie jest nieznane.
+  a w starszych flagi. Bit `0x80` wysyła ETH, panel nie (patrz niżej: ramka jak ETH wyłącza obsługę regulatora).
 - Linia 2 ekranu głównego: pole 1 dmuchawa (`DM.`/`---`), pole 2 pompa CO (`C.O`/`r.p`/`---`),
   pole 3 pompa CWU (`CWU`/`r.p`/`---`), pole 4 podajnik (`POD`/`---`). Stan dmuchawy (`DM.`) nie ma
   osobnego bitu w `d7`.
@@ -288,8 +288,10 @@ Pierwszy podsłuch panelu (na stole):
   przytrzymanie, także w formacie panelu.
 - „REG. POKOJOWY” (ustawienia przy włączaniu) ma wartości PPX, „ZWARTY = POMPA WŁ” (styk termostatu) i BRAK;
   według forum BET wymaga PPX. Testy na stole były przy PPX. Na kotle (inny egzemplarz sterownika)
-  blokada CO z ESP przy 50 °C nie dała „r.p”, choć dokładnie ta sama ramka (`0D 80 00 80 00 00 80`,
-  jak z ESP) na stole „r.p” daje. Różnica leży więc w sterowniku na kotle: ustawienie albo wersja programu.
-- Bit `0x80` w bajcie 3 (ramka jak ETH) nie wyłącza obsługi bajtów 2 i 5. Blokada i obniżenie
-  działają tak samo.
+  blokada CO z ESP (wtedy ramka jak ETH) przy 50 °C nie dała „r.p”.
+- **Ramka jak ETH wyłącza obsługę regulatora.** Przy `b3` z bitem `0x80` i `b4 = 00`
+  (`0D 80 00 80 00 00 80`) blokada pompy nie działa, a po przejściu na ramkę panelu (`b4 = FF`,
+  `b3` bez `0x80`) „r.p” pojawia się od razu. Sprawdzone na stole z odłączonym panelem.
+  (Wcześniejszy wniosek, że `0x80` nie przeszkadza, pochodził z testu z nadającym panelem.)
+  Który z dwóch bajtów o tym decyduje, do sprawdzenia. ESP wysyła teraz ramkę jak panel.
 - Bajt 4 (`FF`) nie zmienił się w żadnym teście. Do sprawdzenia: cykle pompy CO.
