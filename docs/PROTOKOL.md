@@ -258,4 +258,10 @@ Pierwszy podsłuch panelu (na stole):
 - Obniżenia temperatury pokojowej panel nie wysyła. Liczy sam i przekazuje tylko wynik w bajcie 2.
 - Przy ok. 72 °C sterownik włączył pompę CO mimo blokady (bajt 2 = `00`). To prawdopodobnie
   ochrona przed przegrzaniem. W `d7` zapalił się bit `0x20`.
-- Bajt 4 (`FF`) nie zmienił się w żadnym teście. Do sprawdzenia: blokada CWU, cykle pompy.
+- **Bajt 3, bit `0x40` = blokada pompy CWU** (nocna blokada CWU w panelu). Przykładowa ramka
+  `0D 80 00 40 FF 09 48`. Na ekranie, w polu pompy CWU, pojawia się „r.p”, a w `d7` gaśnie bit
+  `0x40`. Bajt 3 to więc nie tylko kod klawisza: w młodszych bitach jest klawisz (`01`–`04`),
+  a w starszych flagi. Bit `0x80` wysyła ETH, panel nie. Jego znaczenie jest nieznane.
+- Linia 2 ekranu głównego: pole 1 dmuchawa (`DM.`/`---`), pole 2 pompa CO (`C.O`/`r.p`/`---`),
+  pole 3 pompa CWU (`CWU`/`r.p`/`---`).
+- Bajt 4 (`FF`) nie zmienił się w żadnym teście. Do sprawdzenia: cykle pompy CO.
