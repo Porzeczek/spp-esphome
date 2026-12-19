@@ -100,7 +100,7 @@ Strona 1 (`d5 = 1`):
 | d8 | temperatura podajnika, °C |
 | d9 | zadana temperatura kotła, °C |
 | d10 | zapas opału (szacunek sterownika): w dniach, a z bitem `0x80` w godzinach (`94` = 20 h, na ekranie „20h”) |
-| d11 | (?) w naszych sterownikach stale 3 |
+| d11 | (?) stale 3; nie zmieniają go: typ podajnika, reg. pokojowy, waga dawki, zasobnik, „piec wygasł”, alarm podajnika, ROZR., TŁO, priorytet CWU |
 | d12 | zadana temperatura CWU, °C |
 | d13 | (?) 0 |
 
@@ -111,11 +111,12 @@ Strona 0 (`d5 = 0`):
 | d8, d9 | (?) 0 |
 | d10 | zapas opału w kg (szacunek sterownika, potrafi być bardzo nietrafiony) |
 | d11 | maksymalne obroty dmuchawy, % |
-| d12 | liczba cykli podawania |
-| d13 | przerwa między podaniami w sekundach ÷ 10 (np. `19` = 250 s) |
+| d12 | dawka: przy podajniku tłokowym liczba cykli, przy ślimakowym czas pracy w sekundach |
+| d13 | przerwa między podaniami: tłok w sekundach ÷ 10 (np. `19` = 250 s), ślimak w sekundach (`1E` = 30 s) |
 
 **Nie ma w danych:** faktycznej pracy dmuchawy, progu temperatury alarmowej, progu
-załączania pompy CO, parametrów priorytetu CWU ani stanu blokady pompy przez regulator pokojowy (r.p).
+załączania pompy CO, parametrów priorytetu CWU, typu podajnika (tłok/ślimak), ROZR., TŁO, ustawień
+przy włączaniu (w tym menu sterownik w ogóle nie odpowiada) ani stanu blokady pompy przez regulator pokojowy (r.p).
 Część z nich widać tylko jako tekst w menu.
 
 ### Kody błędów (d1 & 0x7F)

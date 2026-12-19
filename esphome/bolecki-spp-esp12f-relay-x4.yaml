@@ -12,6 +12,7 @@ substitutions:
   name: kociol-spp
   friendly_name: Kocioł SPP
   de_pin: GPIO5
+  podajnik: tlok    # tlok albo slimak (inne znaczenie bajtów dawkowania)
 
 esphome:
   name: ${name}

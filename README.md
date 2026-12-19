@@ -80,6 +80,8 @@ Uwagi:
    - `bolecki-spp-esp12f-relay-x4.yaml`
 
    Oba dołączają wspólną część `common/bolecki-spp.yaml`.
+   Przy podajniku ślimakowym ustaw w nim `podajnik: slimak`. Sterownik nie podaje typu podajnika,
+   a od niego zależy, jak czytać dawkę i przerwę.
 4. Podłącz moduł do sterownika i dodaj urządzenie w HA. Integracja ESPHome sama je wykryje.
 
 Urządzenie ma też własną stronę WWW (port 80), z encjami pogrupowanymi tak jak w HA.

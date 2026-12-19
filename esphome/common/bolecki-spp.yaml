@@ -8,6 +8,11 @@
 #
 # Wymagane podstawienia (substitutions) w pliku płytki: de_pin (DE+/RE modułu RS-485).
 # UART: GPIO1 (TX) / GPIO3 (RX), 57600 8N1. Logi tylko przez Wi-Fi.
+# Opcjonalnie: podajnik: tlok (domyślnie) albo slimak. Typu podajnika nie ma w danych sterownika,
+# a od niego zależy znaczenie bajtów dawkowania (str.0 d12, d13).
+
+substitutions:
+  podajnik: tlok
 
 preferences:
   flash_write_interval: 15min # rzadki zapis, żeby nie zużywać flasha
@@ -787,10 +792,12 @@ interval:
               id(opal_dni).publish_state((d[10] & 0x80) ? (d[10] & 0x7F) / 24.0f : d[10]);
               if (id(unk_1d11).state != d[11]) id(unk_1d11).publish_state(d[11]);       // "130Kg, 43 dni": str.1 d[10] = 2B
             } else {
-              id(alarm_piec).publish_state(d[13] * 10);   // str.0 d[13]: co ile podajnik (s / 10)
+              // str.0 d[13]: przerwa między podaniami; tłok: sekundy / 10, ślimak: sekundy
+              const bool slimak = strcmp("${podajnik}", "slimak") == 0;
+              id(alarm_piec).publish_state(slimak ? d[13] : d[13] * 10);
               id(opal_kg).publish_state(d[10]);
               if (id(unk_0d11).state != d[11]) id(unk_0d11).publish_state(d[11]);   // maks. obroty dmuchawy %
-              if (id(unk_0d12).state != d[12]) id(unk_0d12).publish_state(d[12]);   // ilość cykli podawania        // "130Kg, 43 dni": str.0 d[10] = 82
+              if (id(unk_0d12).state != d[12]) id(unk_0d12).publish_state(d[12]);   // tłok: liczba cykli w dawce, ślimak: czas pracy w sekundach        // "130Kg, 43 dni": str.0 d[10] = 82
             }
 
             char hex[3 * 14 + 1];
