@@ -19,6 +19,7 @@ text and 14 status bytes, and emulates keypad presses. Protocol notes (in Polish
 - temperatura kotła (z dziesiątymi), CWU i podajnika;
 - zadana kotła i CWU;
 - moc kotła;
+- czy sterownik jest włączony (wyłączony przyciskiem = „PIEC WYŁĄCZONY”);
 - praca pomp CO i CWU oraz podajnika;
 - kod błędu z opisem i sensor „alarm kotła”;
 - szacowany zapas opału (kg i dni), obroty dmuchawy, cykle podawania, przerwa między podaniami;
@@ -97,7 +98,7 @@ Urządzenie ma też własną stronę WWW (port 80), z encjami pogrupowanymi tak 
 - Pełny test na prawdziwym kotle blokad pomp i obniżenia z ESP (na stole działają).
 - Polecenie wyłączenia kotła: bramka BET umiała to zrobić zdalnie, ramka nieznana.
 - Znaczenie bajtu 4 zapytania (panel wysyła `FF`, ETH `00`; nie widać różnicy).
-- Nieznane: `d7` bit `0x80`, strona 1 `d11` i `d13`, strona 0 `d8` i `d9`, znaki `01`, `02`, `06`.
+- Nieznane: strona 1 `d11` i `d13`, strona 0 `d8` i `d9`, znaki `01`, `02`, `06`.
 
 Nowe ustalenia i logi z innych wersji sterownika są mile widziane. Załóż issue albo pull request.
 

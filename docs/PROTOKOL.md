@@ -91,7 +91,7 @@ Bajty `d0–d7` znaczą to samo na obu stronach, a `d8–d13` zależą od strony
 | d4 | dziesiąte części temperatury kotła (0–9); sporadycznie wartości 30/35, do pominięcia |
 | d5 | numer strony: 0 lub 1 |
 | d6 | temperatura CWU, °C |
-| d7 | bity: `0x20` pompa CO pracuje, `0x40` pompa CWU pracuje, `0x10` podajnik pracuje (sprawdzone na kotle i na stole: zapala się na czas podania, razem z „POD.” na ekranie), `0x80` (?) zawsze 1 |
+| d7 | bity: `0x20` pompa CO pracuje, `0x40` pompa CWU pracuje, `0x10` podajnik pracuje (sprawdzone na kotle i na stole: zapala się na czas podania, razem z „POD.” na ekranie), `0x80` sterownik włączony (po wyłączeniu przyciskiem `d7 = 00` i ekran „PIEC WYŁĄCZONY”; po włączeniu chwilę `A0`, potem `80`) |
 
 Strona 1 (`d5 = 1`):
 

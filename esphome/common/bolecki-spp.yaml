@@ -445,13 +445,14 @@ binary_sensor:
     id: malo_opalu
     icon: mdi:basket-minus
   - platform: template
-    name: "Nieznany bit d7 0x80"
+    # d[7] bit 0x80: sterownik włączony (sprawdzone: po wyłączeniu przyciskiem d7 = 00, ekran "PIEC WYŁĄCZONY")
+    name: "Sterownik włączony"
     web_server:
-      sorting_group_id: g_diag
-      sorting_weight: 8
-    id: unk_b80
-    icon: mdi:help-circle-outline
-    entity_category: diagnostic
+      sorting_group_id: g_stan
+      sorting_weight: 0
+    id: sterownik_wl
+    device_class: power
+    icon: mdi:power
   - platform: template
     name: "Komunikacja ze sterownikiem"
     web_server:
@@ -746,7 +747,7 @@ interval:
             id(pompa_co).publish_state(d[7] & 0x20);
             id(pompa_cwu).publish_state(d[7] & 0x40);
             if (id(unk_d4).state != d[4]) id(unk_d4).publish_state(d[4]);
-            if (!id(unk_b80).has_state() || id(unk_b80).state != (bool) (d[7] & 0x80)) id(unk_b80).publish_state(d[7] & 0x80);   // potwierdzone: priorytet CWU -> C0, ekran "DM. cwu CWU"
+            if (!id(sterownik_wl).has_state() || id(sterownik_wl).state != (bool) (d[7] & 0x80)) id(sterownik_wl).publish_state(d[7] & 0x80);   // 0x80 = sterownik włączony (wyłączony przyciskiem: d7 = 00)
             // d[7] 0x10: podajnik pracuje (sprawdzone: zapala się na czas podania, razem z "POD" na ekranie)
             if (!id(podajnik).has_state() || id(podajnik).state != (bool) (d[7] & 0x10)) id(podajnik).publish_state(d[7] & 0x10);
             // stanu dmuchawy nie ma w danych (tylko "DM." w linii 2 ekranu)
