@@ -91,7 +91,7 @@ Bajty `d0–d7` znaczą to samo na obu stronach, a `d8–d13` zależą od strony
 | d4 | dziesiąte części temperatury kotła (0–9); sporadycznie wartości 30/35, do pominięcia |
 | d5 | numer strony: 0 lub 1 |
 | d6 | temperatura CWU, °C |
-| d7 | bity: `0x20` pompa CO pracuje, `0x40` pompa CWU pracuje, `0x10` dmuchawa dozwolona (to nie jest faktyczna praca dmuchawy), `0x80` (?) zawsze 1 |
+| d7 | bity: `0x20` pompa CO pracuje, `0x40` pompa CWU pracuje, `0x10` najpewniej podajnik pracuje. Na stole zapalał się dokładnie razem z „POD.” na ekranie. Wcześniej braliśmy go za „dmuchawa dozwolona”, bo gaśnie przy alarmie i w edycji, a to pasuje też do podajnika. Do potwierdzenia na kotle, `0x80` (?) zawsze 1 |
 
 Strona 1 (`d5 = 1`):
 
@@ -264,5 +264,6 @@ Pierwszy podsłuch panelu (na stole):
   `0x40`. Bajt 3 to więc nie tylko kod klawisza: w młodszych bitach jest klawisz (`01`–`04`),
   a w starszych flagi. Bit `0x80` wysyła ETH, panel nie. Jego znaczenie jest nieznane.
 - Linia 2 ekranu głównego: pole 1 dmuchawa (`DM.`/`---`), pole 2 pompa CO (`C.O`/`r.p`/`---`),
-  pole 3 pompa CWU (`CWU`/`r.p`/`---`).
+  pole 3 pompa CWU (`CWU`/`r.p`/`---`), pole 4 podajnik (`POD`/`---`). Stan dmuchawy (`DM.`) nie ma
+  osobnego bitu w `d7`.
 - Bajt 4 (`FF`) nie zmienił się w żadnym teście. Do sprawdzenia: cykle pompy CO.
