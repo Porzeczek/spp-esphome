@@ -266,4 +266,11 @@ Pierwszy podsłuch panelu (na stole):
 - Linia 2 ekranu głównego: pole 1 dmuchawa (`DM.`/`---`), pole 2 pompa CO (`C.O`/`r.p`/`---`),
   pole 3 pompa CWU (`CWU`/`r.p`/`---`), pole 4 podajnik (`POD`/`---`). Stan dmuchawy (`DM.`) nie ma
   osobnego bitu w `d7`.
+- **Zanik komunikacji:** po odłączeniu zasilania panelu przy aktywnej blokadzie pompy sterownik
+  w mniej niż minutę pokazał `*` na końcu górnej linii i zdjął blokadę (pompa CO ruszyła).
+  Polecenia regulatora pokojowego obowiązują tylko, dopóki ktoś odpytuje sterownik. Wpis z forum
+  „zostaje jak zerwało” dotyczył zerwania internetu, a nie magistrali: BET dalej odpytywał
+  sterownik i powtarzał ostatnie polecenie.
+- Po ponownym podłączeniu panel najpierw wysłał ramkę bez obniżenia (`00 00 FF 00`), a ok. 4 s
+  później właściwą (`00 00 FF 07`). Blokada wróciła od razu.
 - Bajt 4 (`FF`) nie zmienił się w żadnym teście. Do sprawdzenia: cykle pompy CO.
