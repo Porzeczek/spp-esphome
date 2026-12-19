@@ -26,6 +26,7 @@ Polecenia (liczby szesnastkowo):
                       dla każdej wartości: trzymaj t s, potem wróć do wartości wyjściowej
                       na p s. Ctrl+C przerywa skan i przywraca wartość wyjściową.
   cisza <s>           przestań odpytywać na s sekund (test zaniku komunikacji)
+  okres <s>           odstęp między zapytaniami (domyślnie 2, np. okres 0.1 do prób przytrzymania)
   stan                pokaż bieżącą ramkę
   q                   koniec
 """
@@ -43,7 +44,7 @@ RTS = any(a in sys.argv for a in ("--rts", "--rts-odwr", "--dtr", "--dtr-odwr"))
 RTS_TX = not sys.argv.count("--rts-odwr") and not sys.argv.count("--dtr-odwr")   # stan linii podczas nadawania
 # --ms=N: ile ms trzymać nadawanie po wysłaniu (USB opóźnia wyjście bajtów), domyślnie 3
 RTS_MS = float(next((a[5:] for a in sys.argv if a.startswith("--ms=")), 3))
-PERIOD = 2.0
+PERIOD = [2.0]
 CHARS = {0xDF: "°", 0x00: "Ą", 0x03: "Ł", 0x04: "Ż", 0x05: "Ś", 0x07: "▼", 0x7F: "←"}
 KEYS = {"gora": 0x01, "dol": 0x02, "kredka": 0x03, "menu": 0x04}
 NOISY = (2, 3, 4, 6)   # moc, temperatury: zmieniają się same, nie wypisuj ich zmian (d8 tylko na str.1)
@@ -137,7 +138,7 @@ def poller(ser):
                 if prev is None or ch:
                     out(f"  dane str.{pg}: {hx(d)}" + ("  zmiany: " + ", ".join(ch) if ch else ""))
                 last_data[pg] = d
-        time.sleep(max(0.05, PERIOD - (time.time() - t0)))
+        time.sleep(max(0.02, PERIOD[0] - (time.time() - t0)))
 
 
 def set_field(name, value):
@@ -198,6 +199,9 @@ def main():
             elif c == "cisza" and len(cmd) == 2:
                 silent_until = time.time() + float(cmd[1])
                 out(f"CISZA na {cmd[1]} s, obserwuj ekran sterownika")
+            elif c == "okres" and len(cmd) == 2:
+                PERIOD[0] = max(0.05, float(cmd[1]))
+                out(f"OKRES zapytań {PERIOD[0]:g} s")
             elif c == "stan":
                 out(f"Ramka: {hx(build())}")
             else:
