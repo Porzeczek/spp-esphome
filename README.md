@@ -82,6 +82,7 @@ Urządzenie ma też własną stronę WWW (port 80), z encjami pogrupowanymi tak 
 ## Narzędzia
 
 - [`tools/sniff_ppx.py`](tools/sniff_ppx.py): podsłuch magistrali z komputera przez przejściówkę USB-RS485.
+- [`tools/test_ramek.py`](tools/test_ramek.py): własne zapytania z komputera. Tylko na stole, jako jedyny master na magistrali.
   Wypisuje zapytania i zmiany odpowiedzi.
 - [`hardware/uchwyt-din/`](hardware/uchwyt-din/): uchwyt do druku 3D (OpenSCAD) na szynę DIN TS35 dla ESP12F_Relay_X4.
   Rozstaw otworów jest parametryczny. Uchwyt nie był jeszcze drukowany.
