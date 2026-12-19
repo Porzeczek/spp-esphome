@@ -8,6 +8,8 @@ bez regulatora pokojowego.
 Użycie:  pip install pyserial
          python test_ramek.py COM5            (Windows)
          python test_ramek.py /dev/ttyUSB0    (Linux)
+         python test_ramek.py COM5 --rts      przejściówka bez automatycznego kierunku
+         python test_ramek.py COM5 --rts-odwr  jak wyżej, odwrotna polaryzacja RTS
 
 Skrypt odpytuje sterownik co 2 s ramką  0D 80 <b2> <b3> <b4> <b5> <suma>, tak jak panel.
 Wartości bajtów zmieniasz poleceniami. Każda zmiana ekranu i bajtów danych trafia na ekran
@@ -31,7 +33,10 @@ import datetime
 import threading
 import serial
 
-PORT = sys.argv[1] if len(sys.argv) > 1 else "COM5"
+PORT = next((a for a in sys.argv[1:] if not a.startswith("--")), "COM5")
+# --rts / --rts-odwr: przejściówka bez automatycznego kierunku, nadawanie sterowane linią RTS
+RTS = "--rts" in sys.argv or "--rts-odwr" in sys.argv
+RTS_TX = "--rts-odwr" not in sys.argv   # stan RTS podczas nadawania
 PERIOD = 2.0
 CHARS = {0xDF: "°", 0x00: "Ą", 0x03: "Ł", 0x04: "Ż", 0x05: "Ś", 0x07: "▼", 0x7F: "←"}
 KEYS = {"gora": 0x01, "dol": 0x02, "kredka": 0x03, "menu": 0x04}
@@ -66,7 +71,11 @@ def build(b3_extra=0):
     return bytes([0x0D, 0x80] + b + [sum(b) & 0xFF])
 
 
+last_raw = b""
+
+
 def read_response(ser, timeout=0.3):
+    global last_raw
     buf = bytearray()
     end = time.time() + timeout
     while time.time() < end:
@@ -77,6 +86,7 @@ def read_response(ser, timeout=0.3):
             if (sum(r[3:50]) & 0xFF) == r[50]:
                 return r
             del buf[:i + 1]
+    last_raw = bytes(buf)
     return None
 
 
@@ -91,15 +101,20 @@ def poller(ser):
         key, pending_key = pending_key, None
         q = build(key or 0)
         ser.reset_input_buffer()
+        if RTS:
+            ser.rts = RTS_TX
         ser.write(q)
         ser.flush()
+        if RTS:
+            time.sleep(len(q) * 10 / 57600 + 0.0005)   # ostatni bajt musi wyjść z nadajnika
+            ser.rts = not RTS_TX
         r = read_response(ser)
         if key:
             out(f"KLAWISZ wysłany: {hx(q)}")
         if r is None:
             misses += 1
             if misses in (1, 5) or misses % 30 == 0:
-                out(f"Brak odpowiedzi na {hx(q)} (x{misses})")
+                out(f"Brak odpowiedzi na {hx(q)} (x{misses}), odebrano [{len(last_raw)} B]: {hx(last_raw[:60])}")
         else:
             if misses:
                 out(f"Odpowiedź wróciła po {misses} brakach")
@@ -147,6 +162,8 @@ def scan(args):
 def main():
     global pending_key, silent_until, running
     ser = serial.Serial(PORT, 57600, timeout=0.01)
+    if RTS:
+        ser.rts = not RTS_TX
     out(f"Odpytuję na {PORT}. Panel, ETH i ESP muszą być odłączone! Start z ramką jak panel: {hx(build())}")
     threading.Thread(target=poller, args=(ser,), daemon=True).start()
     while True:
