@@ -10,6 +10,7 @@ Użycie:  pip install pyserial
          python test_ramek.py /dev/ttyUSB0    (Linux)
          python test_ramek.py COM5 --rts      przejściówka bez automatycznego kierunku
          python test_ramek.py COM5 --rts-odwr  jak wyżej, odwrotna polaryzacja RTS
+         python test_ramek.py COM5 --rts --ms=10   dłuższe trzymanie nadawania (domyślnie 3 ms)
 
 Skrypt odpytuje sterownik co 2 s ramką  0D 80 <b2> <b3> <b4> <b5> <suma>, tak jak panel.
 Wartości bajtów zmieniasz poleceniami. Każda zmiana ekranu i bajtów danych trafia na ekran
@@ -37,6 +38,8 @@ PORT = next((a for a in sys.argv[1:] if not a.startswith("--")), "COM5")
 # --rts / --rts-odwr: przejściówka bez automatycznego kierunku, nadawanie sterowane linią RTS
 RTS = "--rts" in sys.argv or "--rts-odwr" in sys.argv
 RTS_TX = "--rts-odwr" not in sys.argv   # stan RTS podczas nadawania
+# --ms=N: ile ms trzymać nadawanie po wysłaniu (USB opóźnia wyjście bajtów), domyślnie 3
+RTS_MS = float(next((a[5:] for a in sys.argv if a.startswith("--ms=")), 3))
 PERIOD = 2.0
 CHARS = {0xDF: "°", 0x00: "Ą", 0x03: "Ł", 0x04: "Ż", 0x05: "Ś", 0x07: "▼", 0x7F: "←"}
 KEYS = {"gora": 0x01, "dol": 0x02, "kredka": 0x03, "menu": 0x04}
@@ -106,7 +109,7 @@ def poller(ser):
         ser.write(q)
         ser.flush()
         if RTS:
-            time.sleep(len(q) * 10 / 57600 + 0.0005)   # ostatni bajt musi wyjść z nadajnika
+            time.sleep(len(q) * 10 / 57600 + RTS_MS / 1000)   # ostatni bajt musi wyjść z nadajnika
             ser.rts = not RTS_TX
         r = read_response(ser)
         if key:
