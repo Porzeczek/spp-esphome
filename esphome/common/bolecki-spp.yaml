@@ -580,6 +580,7 @@ interval:
             if (key != 0x80) id(log_after) = 4;
           }
           // zapytanie jak z regulatora pokojowego: 0D 80 b2 b3 b4 b5 suma
+          // b2/b3 0x40/b5 działają tylko przy włączonym "REG. POKOJOWY" (ustawienia przy włączaniu sterownika)
           //   b2 = zgoda na pompę CO (00 = blokada "r.p", każda inna wartość = wolno)
           //   b3 = 0x80 (znacznik ETH) | 0x40 blokada CWU | kod klawisza 1..4
           //   b4 = 00 (panel PPX wysyła FF, znaczenie nieznane, bez widocznego efektu)
