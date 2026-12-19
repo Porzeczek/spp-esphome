@@ -239,3 +239,14 @@ pokojowej, nocne obniżenie temperatury kotła, cykle pompy CO (np. 1 min pracy 
 blokadę CWU. Wygląda na to, że wysyła sterownikowi **polecenia** (obniżenie, blokada pompy, czyli
 „r.p”), a nie naciśnięcia klawiszy. Format tych ramek nie jest jeszcze znany. Do podsłuchu służy
 `tools/sniff_ppx.py` albo „Tryb podsłuchu” w ESPHome.
+
+Pierwszy podsłuch panelu (na stole):
+
+- Panel odpytuje co ok. 2 s ramką `0D 80 00 00 FF 00 FF`: bajt 2 = `00` (ETH: `64`), bajt 4 =
+  `FF` (ETH: `00`), suma liczona tak samo.
+- Klawisze panel wysyła jako pojedyncze ramki z kodem **bez bitu 7**: `03` kredka, `04` menu (ETH
+  wysyła `83`/`84`). Bit 7 bajtu 3 może więc odróżniać bramkę od panelu.
+- „Podaj wsad” z panelu to zwykłe naciśnięcia: kredka (d0 = `06`, linia 2 „PODAJ WSAD ▼▼▼”),
+  potem menu. Podajnik ruszył, a w `d7` zapalił się bit `0x10`.
+- Podczas tego testu bajty 2, 4 i 5 się nie zmieniały. To w nich spodziewamy się danych regulatora
+  pokojowego (obniżenia, blokady pompy).
