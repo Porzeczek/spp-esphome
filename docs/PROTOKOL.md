@@ -253,11 +253,12 @@ Pierwszy podsłuch panelu (na stole):
   i zadana pokojowa wzrosła powyżej bieżącej. ETH wysyła stale `64`, więc nigdy nie blokuje pompy.
   Możliwe, że wartości pośrednie (0–100 %) też coś znaczą, np. paski stref w BET. Niesprawdzone.
 - **Bajt 5 = nocne obniżenie temperatury kotła w °C.** Panel z obniżeniem −9 wysłał `09` o
-  północy i `00` o 7:00. Sterownik odejmuje je wewnętrznie: moc liczy względem obniżonej zadanej,
+  północy i `00` o 7:00. Po zmianie w panelu na −7 przyszło `07`. Działa od razu: moc spadła
+  z 48 % do 0 % przy 57 °C (zadana 60 − 7). Sterownik odejmuje je wewnętrznie: moc liczy względem obniżonej zadanej,
   a `d9` (zadana) się nie zmienia.
 - Obniżenia temperatury pokojowej panel nie wysyła. Liczy sam i przekazuje tylko wynik w bajcie 2.
-- Przy ok. 72 °C sterownik włączył pompę CO mimo blokady (bajt 2 = `00`). To prawdopodobnie
-  ochrona przed przegrzaniem. W `d7` zapalił się bit `0x20`.
+- Powyżej ok. 70 °C sterownik włącza pompę CO mimo blokady (bajt 2 = `00`). To ochrona przed
+  przegrzaniem. W `d7` zapala się bit `0x20`. Po spadku poniżej ok. 70 °C wraca „r.p”.
 - **Bajt 3, bit `0x40` = blokada pompy CWU** (nocna blokada CWU w panelu). Przykładowa ramka
   `0D 80 00 40 FF 09 48`. Na ekranie, w polu pompy CWU, pojawia się „r.p”, a w `d7` gaśnie bit
   `0x40`. Bajt 3 to więc nie tylko kod klawisza: w młodszych bitach jest klawisz (`01`–`04`),
