@@ -157,6 +157,18 @@ nie zrobimy (brak przytrzymania i naciśnięcia dwóch klawiszy naraz). Według 
 
 Bez zrozumienia skutków lepiej tych parametrów nie zmieniać.
 
+Obserwacje z ekranu PID (SPPv1, kocioł z podajnikiem tłokowym):
+
+- Górna linia: `P… I… S… T<temperatura kotła>`, dolna: `<czas od włączenia hh:mm> <ŚW> <kg/h>`.
+  Wartości fabryczne według forum: P=2, I=20, S=20, ŚW=0.
+- Strzałka `→` oznacza tryb edycji i wtedy pola P/I pokazują nastawy. Bez edycji te pola pokazują
+  inne liczby, prawdopodobnie bieżący stan regulatora (np. `P156 I 4` przy nastawach P=2, I=20).
+  Po ustawieniu I=0 i restarcie pole I spadło do 0.
+- **ŚW (SW)** to dodatkowy nadmuch po podaniu opału. Dla tłoka zalecano go zamiast tła, w okolicach
+  1/3 przerwy.
+- Przy mocno przewymiarowanym kotle i stałej dawce tłoka (dłuższa przerwa = żar ucieka z rusztu)
+  zmiana P/I niewiele daje. Kocioł i tak pracuje dwustanowo 0/100 %, z wahaniem ok. 20 °C.
+
 ## Ustawienia dodatkowe (z forum, niesprawdzone)
 
 Wchodzi się do nich przy włączaniu sterownika: gdy wyświetla wersję oprogramowania, naciśnij kredkę.
