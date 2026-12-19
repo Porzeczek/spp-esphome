@@ -11,6 +11,7 @@ Użycie:  pip install pyserial
          python test_ramek.py COM5 --rts      przejściówka bez automatycznego kierunku
          python test_ramek.py COM5 --rts-odwr  jak wyżej, odwrotna polaryzacja RTS
          python test_ramek.py COM5 --rts --ms=10   dłuższe trzymanie nadawania (domyślnie 3 ms)
+         python test_ramek.py COM5 --dtr      kierunek linią DTR (lub --dtr-odwr)
 
 Skrypt odpytuje sterownik co 2 s ramką  0D 80 <b2> <b3> <b4> <b5> <suma>, tak jak panel.
 Wartości bajtów zmieniasz poleceniami. Każda zmiana ekranu i bajtów danych trafia na ekran
@@ -36,8 +37,10 @@ import serial
 
 PORT = next((a for a in sys.argv[1:] if not a.startswith("--")), "COM5")
 # --rts / --rts-odwr: przejściówka bez automatycznego kierunku, nadawanie sterowane linią RTS
-RTS = "--rts" in sys.argv or "--rts-odwr" in sys.argv
-RTS_TX = "--rts-odwr" not in sys.argv   # stan RTS podczas nadawania
+# --dtr / --dtr-odwr: to samo linią DTR (np. DTR przejściówki CP2102 -> DE+RE modułu MAX485)
+LINE = "dtr" if any(a.startswith("--dtr") for a in sys.argv) else "rts"
+RTS = any(a in sys.argv for a in ("--rts", "--rts-odwr", "--dtr", "--dtr-odwr"))
+RTS_TX = not sys.argv.count("--rts-odwr") and not sys.argv.count("--dtr-odwr")   # stan linii podczas nadawania
 # --ms=N: ile ms trzymać nadawanie po wysłaniu (USB opóźnia wyjście bajtów), domyślnie 3
 RTS_MS = float(next((a[5:] for a in sys.argv if a.startswith("--ms=")), 3))
 PERIOD = 2.0
@@ -105,12 +108,12 @@ def poller(ser):
         q = build(key or 0)
         ser.reset_input_buffer()
         if RTS:
-            ser.rts = RTS_TX
+            setattr(ser, LINE, RTS_TX)
         ser.write(q)
         ser.flush()
         if RTS:
             time.sleep(len(q) * 10 / 57600 + RTS_MS / 1000)   # ostatni bajt musi wyjść z nadajnika
-            ser.rts = not RTS_TX
+            setattr(ser, LINE, not RTS_TX)
         r = read_response(ser)
         if key:
             out(f"KLAWISZ wysłany: {hx(q)}")
@@ -166,7 +169,7 @@ def main():
     global pending_key, silent_until, running
     ser = serial.Serial(PORT, 57600, timeout=0.01)
     if RTS:
-        ser.rts = not RTS_TX
+        setattr(ser, LINE, not RTS_TX)
     out(f"Odpytuję na {PORT}. Panel, ETH i ESP muszą być odłączone! Start z ramką jak panel: {hx(build())}")
     threading.Thread(target=poller, args=(ser,), daemon=True).start()
     while True:
