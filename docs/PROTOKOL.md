@@ -271,15 +271,20 @@ Pierwszy podsłuch panelu (na stole):
   pole 3 pompa CWU (`CWU`/`r.p`/`---`), pole 4 podajnik (`POD`/`---`). Stan dmuchawy (`DM.`) nie ma
   osobnego bitu w `d7`.
 - **Zanik komunikacji:** po odłączeniu zasilania panelu przy aktywnej blokadzie pompy sterownik
-  w mniej niż minutę pokazał `*` na końcu górnej linii i zdjął blokadę (pompa CO ruszyła).
+  po ok. 9–10 s bez zapytań pokazuje `*` na końcu górnej linii i zdejmuje blokadę (pompa CO rusza).
   Polecenia regulatora pokojowego obowiązują tylko, dopóki ktoś odpytuje sterownik. Wpis z forum
   „zostaje jak zerwało” dotyczył zerwania internetu, a nie magistrali: BET dalej odpytywał
   sterownik i powtarzał ostatnie polecenie.
 - Po ponownym podłączeniu panel najpierw wysłał ramkę bez obniżenia (`00 00 FF 00`), a ok. 4 s
   później właściwą (`00 00 FF 07`). Blokada wróciła od razu.
 - Sterownik przyjmuje blokadę pompy (bajt 2) i obniżenie (bajt 5) z ramki wysłanej z komputera
-  tak samo jak od panelu. Z bitem `0x80` w bajcie 3 (ramka jak ETH) blokada najpewniej nie działa.
-  Do potwierdzenia.
+  tak samo jak od panelu.
 - Na stole bez podajnika tłokowego sterownik zgłaszał ER13 („ZABLOKOWANY PODAJNIK”) i czasem
   odpowiadał z opóźnieniem albo wcale przez kilka–kilkadziesiąt sekund.
+- Szukanie polecenia wyłączenia (z komputera, po 10–15 s na wartość, bez efektu): bajt 3 kody
+  `05`–`0F` i `85`–`8F`, bity `0x08`/`0x10`/`0x20`, bajt 4 `00`–`08`. Sterownik reaguje tylko na
+  klawisze `01`–`04`. Zapytania z klawiszem `04` co 0,1 s to szybkie pojedyncze naciśnięcia, a nie
+  przytrzymanie, także w formacie panelu.
+- Bit `0x80` w bajcie 3 (ramka jak ETH) nie wyłącza obsługi bajtów 2 i 5. Blokada i obniżenie
+  działają tak samo.
 - Bajt 4 (`FF`) nie zmienił się w żadnym teście. Do sprawdzenia: cykle pompy CO.
