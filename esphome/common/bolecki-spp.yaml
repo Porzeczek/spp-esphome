@@ -279,7 +279,7 @@ button:
           int k = (int) id(kod_bledu).state;
           if (k == 0) { ESP_LOGI("spp", "Kasuj alarm: brak alarmu"); return; }
           // ER3/ER4: każdy klawisz poza menu przywraca ustawienia fabryczne!
-          if (k == 3 || k == 4) { ESP_LOGW("spp", "Kasuj alarm: ER%d - nie naciskam kredki (reset ustawień), zrób to ręcznie wg instrukcji", k); return; }
+          if (k == 3 || k == 4) { ESP_LOGW("spp", "Kasuj alarm: ER%d - nie naciskam klawisza (inny niż menu resetuje ustawienia), zrób to ręcznie wg instrukcji", k); return; }
           if (id(sp_state) != 0 || id(zb_state) != 0 || id(pd_state) != 0) { ESP_LOGW("spp", "Inna operacja trwa"); return; }
           id(pd_tries) = 0;
           id(pd_state) = 10;
@@ -635,12 +635,8 @@ interval:
           uint8_t b3 = (key & 0x7F) | (id(blok_cwu).state ? 0x40 : 0x00);   // wewnętrzne kody 0x8x -> 0x0x
           uint8_t b5 = id(obnizenie).has_state() ? (uint8_t) id(obnizenie).state : 0;
           uint8_t q[7] = {0x0D, 0x80, b2, b3, 0xFF, b5, 0x00};
-          // kod wewnętrzny 0x93 = kredka w formacie ETH (64 83 00 00): w formacie panelu kredka
-          // piszczy, ale nie kasuje alarmu (ER14); w formacie ETH kasowała
-          bool eth_key = key == 0x93;
-          if (eth_key) { q[2] = 0x64; q[3] = 0x83; q[4] = 0x00; q[5] = 0x00; }
           static int last_flags = -1;   // log ramki przy każdej zmianie blokad / obniżenia
-          int flags = eth_key ? last_flags : ((b2 << 16) | ((b3 & 0x40) << 8) | b5);
+          int flags = (b2 << 16) | ((b3 & 0x40) << 8) | b5;
           bool flags_changed = flags != last_flags;
           last_flags = flags;
           q[6] = q[2] + q[3] + q[4] + q[5];
@@ -970,16 +966,16 @@ interval:
               id(press_key).execute(0x84);
               id(pd_state) = 3; id(pd_tries) = 0;
               return;
-            case 10:  // kasowanie alarmu kredką (pierwsze naciśnięcie może tylko obudzić wyświetlacz)
+            case 10:  // kasowanie alarmu strzałką ▼ (pierwsze naciśnięcie może tylko obudzić wyświetlacz)
               if ((int) id(kod_bledu).state == 0) {
                 ESP_LOGI("spp", "Alarm skasowany, ekran: '%s' | '%s'", id(wys1).state.c_str(), id(wys2).state.c_str());
                 id(pd_state) = 0; return;
               }
               if (++id(pd_tries) > 3) {
-                ESP_LOGW("spp", "Kasuj alarm: kredka nie kasuje alarmu (kod %d)", (int) id(kod_bledu).state);
+                ESP_LOGW("spp", "Kasuj alarm: ▼ nie kasuje alarmu (kod %d)", (int) id(kod_bledu).state);
                 id(pd_state) = 0; return;
               }
-              id(press_key).execute(0x93);   // kredka w formacie ETH (w formacie panelu nie kasuje)
+              id(press_key).execute(0x82);   // ▼ jak panel PPX (sprawdzone podsłuchem; kredka w formacie panelu tylko piszczy)
               return;
             case 3:   // wyjście z edycji drugą kredką
               if (id(ui_mode) == 0x00) {
@@ -1007,5 +1003,5 @@ interval:
           rounds++;
           ESP_LOGI("spp", "Auto-kasowanie ER14 (mało opału), próba %d", rounds);
           id(pd_tries) = 0;
-          id(pd_state) = 10;   // ten sam automat co przycisk "Kasuj alarm" (kredka)
+          id(pd_state) = 10;   // ten sam automat co przycisk "Kasuj alarm" (▼)
           since = millis();    // jeśli się nie uda, kolejna próba za 10 s

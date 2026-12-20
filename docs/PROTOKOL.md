@@ -292,7 +292,7 @@ Pierwszy podsłuch panelu (na stole):
   Z logu skanu bajtu 4 (stół, b2 = 00) wynika, że decyduje **bajt 4**: przy `b4 = 00` w polu C.O
   było `---` (regulator ignorowany), przy `b4 = 01` od razu `r.p`, przy `FF` też działa.
   Bit `0x80` w bajcie 3 osobno nie był sprawdzony. ESP wysyła ramkę jak panel (`b4 = FF`).
-- Kredka w formacie panelu (`b3 = 03`, `b4 = FF`) piszczy, ale nie kasuje ER14 (na kotle). W formacie
-  ETH (`64 83 00 00`) kasowała, więc ESP wysyła tylko to jedno naciśnięcie w formacie ETH.
-  Do sprawdzenia na stole, czy w formacie panelu kasuje inny klawisz.
+- **Kasowanie alarmu:** panel kasuje błąd **strzałką ▼** (`0D 80 64 02 FF 07 6C`, sprawdzone podsłuchem
+  przy ER13; pierwsze naciśnięcie na panelu tylko go wybudza). Kredka w formacie panelu piszczy, ale
+  alarmu nie kasuje. ESP kasuje alarm tak jak panel, strzałką ▼.
 - Bajt 4: `00` wyłącza obsługę poleceń regulatora, wartości `01`–`08` i `FF` ją włączają (patrz wyżej). Do sprawdzenia: cykle pompy CO.

@@ -226,8 +226,8 @@ producenta **[forum]**:
   obiegu. Czas zgłoszenia ustawia się w „PIEC WYGASŁ”.
 - **ER13:** zablokowany podajnik (krańcówka tłoka). **[sprawdzone]** Pojawia się ok. 13 s po
   starcie podajnika bez sygnału krańcówki.
-- **ER14 (mało opału):** kasuje się przez „NOWY ZBIORNIK?” w menu. **[sprawdzone]** W formacie
-  panelu kredka piszczy, ale ER14 nie kasuje. Czy kasuje w formacie ETH, jeszcze nie wiadomo.
+- **ER14 (mało opału):** kasuje się przez „NOWY ZBIORNIK?” w menu. **[sprawdzone]** Panel PPX kasuje
+  błędy strzałką ▼ (kredka tylko piszczy).
 - **„stb”:** zadziałał termik bezpieczeństwa.
 
 ## Licznik opału
