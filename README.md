@@ -7,7 +7,7 @@ i potrafi „naciskać” klawisze sterownika.
 *English summary: ESPHome integration for Bolecki SPP pellet/coal boiler controllers over RS-485
 (57600 8N1). The ESP8266 replaces the vendor ETH module, polls the controller, decodes the 2×16 LCD
 text and 14 status bytes, and emulates keypad presses. Protocol notes (in Polish) are in
-[docs/PROTOKOL.md](docs/PROTOKOL.md).*
+[docs/PROTOKOL.md](docs/PROTOKOL.md), general know-how in [docs/WIEDZA.md](docs/WIEDZA.md).*
 
 > ⚠️ To projekt hobbystyczny, oparty na podsłuchu protokołu, a nie na dokumentacji producenta.
 > Sterownik kotła odpowiada za bezpieczeństwo instalacji. Używasz na własną odpowiedzialność.
@@ -46,7 +46,9 @@ text and 14 status bytes, and emulates keypad presses. Protocol notes (in Polish
 
 **Nie da się:** wyłączyć ani włączyć sterownika zdalnie, bo przytrzymania klawisza nie da się
 wysłać przez magistralę. Nie ma też odczytu pracy dmuchawy (widać ją tylko jako „DM.” na ekranie).
-Szczegóły są w [docs/PROTOKOL.md](docs/PROTOKOL.md).
+Szczegóły są w [docs/PROTOKOL.md](docs/PROTOKOL.md). Zebraną wiedzę o SPP, BET i PPX (menu,
+ukryty ekran PID, ustawienia przy włączaniu, strojenie, pompy, błędy) opisuje
+[docs/WIEDZA.md](docs/WIEDZA.md).
 
 ## Sprzęt
 

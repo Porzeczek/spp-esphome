@@ -170,13 +170,15 @@ Obserwacje z ekranu PID (SPPv1, kocioł z podajnikiem tłokowym):
 - Przy mocno przewymiarowanym kotle i stałej dawce tłoka (dłuższa przerwa = żar ucieka z rusztu)
   zmiana P/I niewiele daje. Kocioł i tak pracuje dwustanowo 0/100 %, z wahaniem ok. 20 °C.
 
-## Ustawienia dodatkowe (z forum, niesprawdzone)
+## Ustawienia przy włączaniu
 
 Wchodzi się do nich przy włączaniu sterownika: gdy wyświetla wersję oprogramowania, naciśnij kredkę.
-Pozycje: 1 czas wygaśnięcia, 2 **regulator pokojowy** (Brak / PPX / BET), 3 typ podajnika, 4 czas
-cyklu podajnika, 5 waga podanego opału, 6 pojemność zbiornika, 7 alarm temperatury podajnika,
-8 czas pracy podajnika w trakcie alarmu. Po pozycji 8 sterownik zapisuje ustawienia i restartuje się.
-Wejście wymaga wyłączenia i włączenia zasilania, więc tylko na miejscu.
+Pozycje: 1 czas wygaśnięcia, 2 **regulator pokojowy** (PPX / ZWARTY = POMPA WŁ / BRAK), 3 typ
+podajnika, 4 czas cyklu podajnika, 5 waga podanego opału, 6 pojemność zbiornika, 7 alarm temperatury
+podajnika, 8 czas pracy podajnika w trakcie alarmu. Po pozycji 8 sterownik zapisuje ustawienia i
+restartuje się. W tym menu sterownik nie odpowiada na magistrali (sprawdzone), a żadna z tych
+wartości nie pojawia się w danych. Wejście wymaga wyłączenia i włączenia zasilania, więc tylko na
+miejscu. Opis pozycji: [WIEDZA.md](WIEDZA.md#ustawienia-przy-włączaniu).
 
 ## Regulator pokojowy i „r.p” (z forum)
 
@@ -184,21 +186,15 @@ Wejście wymaga wyłączenia i włączenia zasilania, więc tylko na miejscu.
 - Jako regulator pokojowy może działać PPX albo bramka BET (strefy czasowe na ekotlownia.pl).
   Gdy w BET usługa stref jest wyłączona, bramka potrafi domyślnie blokować pompę. Rozwiązanie
   na forum: włączyć usługę i podnieść wszystkie strefy; pompa rusza po ok. 10 minutach.
-- Zmiany działają **z opóźnieniem** rzędu minut, więc krótkie testy bajtów zapytania niczego nie
-  dowodzą. Testy trzeba prowadzić co najmniej kilkanaście minut na każdą wartość.
-- Jeśli ESP odpytuje sterownik ramkami jak BET, a w ustawieniach dodatkowych jest wybrany BET/PPX,
-  sterownik może traktować ESP jako regulator pokojowy. Najprostsza poprawka: ustawić
-  „regulator pokojowy” na **Brak**.
+- Według forum zmiany miały działać z opóźnieniem rzędu minut. **Nasze testy tego nie
+  potwierdzają:** blokady i obniżenie z ramek w formacie panelu działają od razu (sekcja PPX niżej).
 - Regulator pokojowy musi wiedzieć, kiedy pompa stoi, dlatego zwykły termostat nie zastąpi PPX.
   Tylko jedno urządzenie może pełnić tę rolę naraz.
 - Obniżenia i blokady ze stref BET liczy serwer, a sterownik tylko wykonuje polecenie. Gdy
-  zerwie się internet, sterownik **zostaje przy ostatnim stanie**. Do normalnej pracy wraca dopiero
-  po odpięciu bramki. Prawdopodobnie liczy się brak zapytań na magistrali, więc ESP, które stale
-  odpytuje sterownik, może podtrzymywać stary stan („r.p”). Zgłaszano też blokadę CO, którą
-  zdjęło dopiero wyjęcie wtyczki zasilania.
+  zerwie się internet, sterownik **zostaje przy ostatnim stanie**, dopóki bramka go odpytuje.
+  Sprawdzone: po ok. 10 s bez zapytań sterownik porzuca polecenia regulatora.
   ([wątek SPP „Propozycje zmian”](https://oldforum.bolecki.pl/index.php?board=10.0))
-- Ramek tych poleceń forum nie podaje. Kandydaci to bajty 2, 4 i 5 zapytania, a do ustalenia
-  potrzebny jest podsłuch PPX.
+- Ramek tych poleceń forum nie podaje; ustaliliśmy je podsłuchem PPX (sekcja PPX niżej).
 - Sterownik musiał mieć oprogramowanie z obsługą BET; starsze wersje mogły jej nie mieć.
 
 Wątki: [BET 591](https://oldforum.bolecki.pl/index.php?topic=591.0),
@@ -232,7 +228,7 @@ Moduł odpytuje sterownik ramką `0D 80 64 80 00 00 E4`. Co kilka sekund wysyła
 `http://www.ekotlownia.pl/sz/?z1=<tekst wyświetlacza>&z2=<dane HEX>`. Jeśli lokalny DNS
 przekieruje tę nazwę na własny serwer, można odbierać dane bez ESP, tylko do odczytu.
 
-## Panel pokojowy PPX (w trakcie badań)
+## Panel pokojowy PPX
 
 Panel jest na tej samej magistrali, z mikrokontrolerem AT89S52, zegarem RTC z baterią i czujnikiem
 temperatury pokojowej. Ma własne ustawienia: noc dla pn–pt i so–nd z obniżeniem temperatury
