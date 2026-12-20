@@ -294,4 +294,7 @@ Pierwszy podsłuch panelu (na stole):
   `b3` bez `0x80`) „r.p” pojawia się od razu. Sprawdzone na stole z odłączonym panelem.
   (Wcześniejszy wniosek, że `0x80` nie przeszkadza, pochodził z testu z nadającym panelem.)
   Który z dwóch bajtów o tym decyduje, do sprawdzenia. ESP wysyła teraz ramkę jak panel.
+- Kredka w formacie panelu (`b3 = 03`, `b4 = FF`) piszczy, ale nie kasuje ER14 (na kotle). W formacie
+  ETH (`64 83 00 00`) kasowała, więc ESP wysyła tylko to jedno naciśnięcie w formacie ETH.
+  Do sprawdzenia na stole, czy w formacie panelu kasuje inny klawisz.
 - Bajt 4 (`FF`) nie zmienił się w żadnym teście. Do sprawdzenia: cykle pompy CO.
