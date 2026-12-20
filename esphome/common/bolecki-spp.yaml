@@ -626,8 +626,8 @@ interval:
           // działają tylko przy "REG. POKOJOWY: PPX" i ramce jak z panelu (b4 = FF, b3 bez 0x80)
           //   b2 = zgoda na pompę CO (00 = blokada "r.p", każda inna wartość = wolno)
           //   b3 = 0x40 blokada CWU | kod klawisza 1..4 (bez bitu 0x80, jak panel)
-          //   b4 = FF jak panel
-          // Ramka jak z ETH (b3 z bitem 0x80, b4 = 00) wyłącza obsługę blokad i obniżenia
+          //   b4 = FF jak panel; b4 = 00 (jak ETH) wyłącza obsługę blokad i obniżenia
+          // Ramka jak z ETH (b3 z bitem 0x80, b4 = 00) blokad nie wykonuje
           // (sprawdzone na stole bez panelu), dlatego ESP udaje panel PPX.
           //   b5 = obniżenie zadanej kotła w °C
           // Po ~10 s bez zapytań sterownik pokazuje "*" i porzuca te polecenia (blokady, obniżenie).

@@ -289,8 +289,10 @@ Pierwszy podsłuch panelu (na stole):
   (`0D 80 00 80 00 00 80`) blokada pompy nie działa, a po przejściu na ramkę panelu (`b4 = FF`,
   `b3` bez `0x80`) „r.p” pojawia się od razu. Sprawdzone na stole z odłączonym panelem.
   (Wcześniejszy wniosek, że `0x80` nie przeszkadza, pochodził z testu z nadającym panelem.)
-  Który z dwóch bajtów o tym decyduje, do sprawdzenia. ESP wysyła teraz ramkę jak panel.
+  Z logu skanu bajtu 4 (stół, b2 = 00) wynika, że decyduje **bajt 4**: przy `b4 = 00` w polu C.O
+  było `---` (regulator ignorowany), przy `b4 = 01` od razu `r.p`, przy `FF` też działa.
+  Bit `0x80` w bajcie 3 osobno nie był sprawdzony. ESP wysyła ramkę jak panel (`b4 = FF`).
 - Kredka w formacie panelu (`b3 = 03`, `b4 = FF`) piszczy, ale nie kasuje ER14 (na kotle). W formacie
   ETH (`64 83 00 00`) kasowała, więc ESP wysyła tylko to jedno naciśnięcie w formacie ETH.
   Do sprawdzenia na stole, czy w formacie panelu kasuje inny klawisz.
-- Bajt 4 (`FF`) nie zmienił się w żadnym teście. Do sprawdzenia: cykle pompy CO.
+- Bajt 4: `00` wyłącza obsługę poleceń regulatora, wartości `01`–`08` i `FF` ją włączają (patrz wyżej). Do sprawdzenia: cykle pompy CO.

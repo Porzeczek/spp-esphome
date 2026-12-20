@@ -107,7 +107,8 @@ Urządzenie ma też własną stronę WWW (port 80), z encjami pogrupowanymi tak 
 - Dłuższy test obniżenia temperatury z ESP (blokady pomp, klawisze i podawanie w formacie
   panelu są sprawdzone).
 - Polecenie wyłączenia kotła: bramka BET umiała to zrobić zdalnie, ramka nieznana.
-- Znaczenie bajtu 4 zapytania (panel wysyła `FF`, ETH `00`; nie widać różnicy).
+- Bajt 4 zapytania: `00` (ETH) wyłącza obsługę regulatora, `FF` (panel) włącza. Czy ma jeszcze inne
+  znaczenie (np. adres panelu), nie wiadomo.
 - Nieznane: strona 1 `d11` i `d13`, strona 0 `d8` i `d9`, znaki `01`, `02`, `06`.
 
 Nowe ustalenia i logi z innych wersji sterownika są mile widziane. Załóż issue albo pull request.
