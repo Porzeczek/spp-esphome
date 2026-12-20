@@ -994,9 +994,19 @@ interval:
     then:
       - lambda: |-
           static uint32_t since = 0;      // kiedy ER14 się pojawił / ostatnia próba
+          static uint32_t quiet = 0;      // od kiedy nie ma ER14
           static int rounds = 0;
-          if (!id(auto_er14).state || id(last_kod) != 14) { since = 0; rounds = 0; return; }
-          if (rounds >= 3) return;        // nie udało się 3 razy: zostawiamy, nie klikamy w kółko
+          if (!id(auto_er14).state) { since = 0; rounds = 0; return; }
+          if (id(last_kod) != 14) {
+            since = 0;
+            // ER14 wraca od razu, dopóki opału jest na mniej niż dobę, więc licznik prób zerujemy
+            // dopiero po 30 min bez ER14; inaczej ESP kasowałby go (i piszczał) w kółko
+            if (quiet == 0) quiet = millis();
+            if (millis() - quiet > 30UL * 60 * 1000) rounds = 0;
+            return;
+          }
+          quiet = 0;
+          if (rounds >= 3) return;        // 3 próby: zostawiamy, nie klikamy w kółko
           if (since == 0) { since = millis(); return; }
           if (millis() - since < 10000) return;   // 10 s, żeby HA zdążył odnotować ER14
           if (id(sp_state) != 0 || id(zb_state) != 0 || id(pd_state) != 0) return;
