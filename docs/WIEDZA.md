@@ -57,7 +57,7 @@ Szczegóły protokołu RS-485 są w [PROTOKOL.md](PROTOKOL.md).
 
 ## Menu główne
 
-Klawisze od lewej: **▲**, **▼**, **kredka** (edycja/zatwierdzenie), **menu**.
+Klawisze od lewej: **kredka** (edycja/zatwierdzenie), **▼**, **▲**, **menu** (czerwony).
 
 - Kredka na ekranie głównym: edycja temperatury zadanej. Kredka, a potem menu: „PODAJ WSAD”
   (ręczne podanie). **[sprawdzone]**
@@ -111,7 +111,10 @@ Fabryczne nastawy: **P=2, I=20, S=20, ŚW wyłączone**.
 - **ŚW (SW)**: **[forum]** dodatkowe dmuchanie przez zadany czas po każdym podaniu, żeby rozpalić
   świeżą dawkę. Polecane przy tłoku zamiast tła. W jednym z testów było ok. 40–60 s.
   **[sprawdzone]** Na dość obszernym kotle z tłokiem około 1/3 przerwy.
-- `kg/h` to chwilowe spalanie liczone z dawek.
+- `kg/h` to chwilowe spalanie liczone z dawek (przy pracy 0/100% mocno skacze).
+
+**[sprawdzone]** Przykład ekranu w edycji I: `P  1I→ 0S20T51.1` / ` 5:59   0 1.2Kg/h`
+(P=1, I=0, S=20, temp. 51,1 °C, 5 h 59 min od włączenia, ŚW=0, 1,2 kg/h).
 
 ## Ustawienia przy włączaniu
 
