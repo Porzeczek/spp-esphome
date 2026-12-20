@@ -227,7 +227,7 @@ producenta **[forum]**:
 - **ER13:** zablokowany podajnik (krańcówka tłoka). **[sprawdzone]** Pojawia się ok. 13 s po
   starcie podajnika bez sygnału krańcówki.
 - **ER14 (mało opału):** kasuje się przez „NOWY ZBIORNIK?” w menu. **[sprawdzone]** Z panelu PPX
-  ER13 kasuje ▼ albo kredka. ER14 prawdopodobnie wraca, dopóki zapas opału jest poniżej doby.
+  ER13 kasuje ▼ albo kredka. Kasowanie ER14 w formacie panelu do sprawdzenia.
 - **„stb”:** zadziałał termik bezpieczeństwa.
 
 ## Licznik opału

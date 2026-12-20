@@ -999,8 +999,8 @@ interval:
           if (!id(auto_er14).state) { since = 0; rounds = 0; return; }
           if (id(last_kod) != 14) {
             since = 0;
-            // ER14 wraca od razu, dopóki opału jest na mniej niż dobę, więc licznik prób zerujemy
-            // dopiero po 30 min bez ER14; inaczej ESP kasowałby go (i piszczał) w kółko
+            // licznik prób zerujemy dopiero po 30 min bez ER14, żeby przy szybko wracającym
+            // alarmie ESP nie kasował go (i nie piszczał) w kółko
             if (quiet == 0) quiet = millis();
             if (millis() - quiet > 30UL * 60 * 1000) rounds = 0;
             return;
