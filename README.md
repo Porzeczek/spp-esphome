@@ -23,6 +23,9 @@ text and 14 status bytes, and emulates keypad presses. Protocol notes (in Polish
 - praca pomp CO i CWU oraz podajnika;
 - kod błędu z opisem i sensor „alarm kotła”;
 - szacowany zapas opału (kg i dni), obroty dmuchawy, cykle podawania, przerwa między podaniami;
+- licznik podań (pamiętany po restarcie ESP) i „Spalony opał (ESP)” = podania × „Waga dawki”
+  ustawiana w HA. W HA z `utility_meter` (cykl `daily`) wychodzi zużycie dobowe niezależne od
+  licznika sterownika. Zmiana wagi przelicza całą sumę, więc HA zobaczy skok;
 - treść obu linii wyświetlacza, z polskimi znakami, a w trybie edycji wartość w `[nawiasach]`.
 
 **Sterowanie:**

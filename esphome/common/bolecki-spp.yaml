@@ -79,6 +79,10 @@ output:
     id: de_pin          # DE/RE modułu MAX485: wysoki = nadawanie
 
 globals:
+  - id: podania_total   # licznik podań (zbocza d7 0x10), pamiętany we flashu
+    type: uint32_t
+    restore_value: yes
+    initial_value: '0'
   - id: hold_key         # klawisz trzymany (0 = brak)
     type: uint8_t
     initial_value: '0'
@@ -131,6 +135,24 @@ globals:
     initial_value: '0'
 
 number:
+  - platform: template
+    # do licznika "Spalony opał (ESP)": masa jednej dawki (podania). Sterownik ma swoją wagę
+    # w ustawieniach przy włączaniu, ale nie wysyła jej, więc trzeba ją wpisać także tutaj.
+    name: "Waga dawki"
+    web_server:
+      sorting_group_id: g_opal
+      sorting_weight: 20
+    id: waga_dawki
+    icon: mdi:scale
+    unit_of_measurement: "g"
+    min_value: 10
+    max_value: 2000
+    step: 1
+    initial_value: 140
+    restore_value: true
+    optimistic: true
+    mode: box
+    entity_category: config
   - platform: template
     name: "Zadana temperatura kotła"
     web_server:
@@ -286,6 +308,27 @@ button:
       - script.execute: { id: press_key, code: !lambda 'return (int) id(test_code).state;' }
 
 sensor:
+  - platform: template
+    name: "Licznik podań"
+    web_server:
+      sorting_group_id: g_opal
+      sorting_weight: 9
+    id: licznik_podan
+    icon: mdi:counter
+    accuracy_decimals: 0
+    state_class: total_increasing
+  - platform: template
+    # licznik podań × "Waga dawki"; w HA np. utility_meter z cyklem daily = zużycie dobowe
+    name: "Spalony opał (ESP)"
+    web_server:
+      sorting_group_id: g_opal
+      sorting_weight: 10
+    id: spalony_esp
+    icon: mdi:fire
+    unit_of_measurement: "kg"
+    device_class: weight
+    state_class: total_increasing
+    accuracy_decimals: 2
   - platform: template
     name: "Zapas opału (sterownik)"
     web_server:
@@ -766,6 +809,18 @@ interval:
             if (!id(sterownik_wl).has_state() || id(sterownik_wl).state != (bool) (d[7] & 0x80)) id(sterownik_wl).publish_state(d[7] & 0x80);   // 0x80 = sterownik włączony (wyłączony przyciskiem: d7 = 00)
             // d[7] 0x10: podajnik pracuje (sprawdzone: zapala się na czas podania, razem z "POD" na ekranie)
             if (!id(podajnik).has_state() || id(podajnik).state != (bool) (d[7] & 0x10)) id(podajnik).publish_state(d[7] & 0x10);
+            {
+              // licznik podań: zbocze narastające d7 0x10 (pierwsza ramka po starcie nie liczy się)
+              static int8_t prev_pod = -1;
+              bool pod = d[7] & 0x10;
+              bool changed = false;
+              if (prev_pod == 0 && pod) { id(podania_total)++; changed = true; }
+              prev_pod = pod;
+              if (changed || !id(licznik_podan).has_state()) {
+                id(licznik_podan).publish_state(id(podania_total));
+                id(spalony_esp).publish_state(id(podania_total) * id(waga_dawki).state / 1000.0f);
+              }
+            }
             // stanu dmuchawy nie ma w danych (tylko "DM." w linii 2 ekranu)
 
             // d[1]: 0x80 = alarm (sygnał dźwiękowy?), młodsze bity = numer błędu ERnn (8D -> ER13)
