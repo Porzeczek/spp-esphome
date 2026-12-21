@@ -79,6 +79,7 @@ Klawisze od lewej: **kredka** (edycja/zatwierdzenie), **▼**, **▲**, **menu**
 - `POD`: dmuchawa rusza razem z podajnikiem.
 - Liczba: dmuchawa w przerwie kręci się z tymi obrotami.
 
+**[sprawdzone]** Na naszym SPP v1 ekran ma tylko `OBR. DMUCHAWY:20` / `ROZR.:3  TŁO:  7`, bez progu.
 W nowszych wersjach jest też **PRÓG**: tło działa tylko wtedy, gdy moc spadnie poniżej progu i
 utrzyma się tam przez kilkadziesiąt sekund. Tło ustawione wyżej niż obroty nominalne nie ma
 sensu. Producent radził albo wyłączyć tło, albo ustawić je blisko obrotów nominalnych. Przy
