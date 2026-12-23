@@ -702,6 +702,26 @@ interval:
             }
             id(last_frame_ms) = millis();
 
+            // Suma 8-bitowa przepuszcza czasem przekłamaną ramkę (na wykresie szpilka 55 -> 2 °C). Skok temperatury
+            // pieca o więcej niż 5 °C odrzuca całą ramkę, chyba że powtórzy się w 5 ramkach z rzędu (np. awaria czujnika).
+            {
+              static int t_ok = -1, t_podejrz = -1, powtorki = 0;
+              int t = buf[38];   // d[3] = temperatura pieca, pełne stopnie
+              if (t_ok >= 0 && abs(t - t_ok) > 5) {
+                powtorki = (powtorki > 0 && abs(t - t_podejrz) <= 5) ? powtorki + 1 : 1;
+                t_podejrz = t;
+                if (powtorki < 5) {
+                  char hx[3 * 14 + 1];
+                  for (int i = 0; i < 14; i++) sprintf(hx + 3 * i, "%02X ", buf[35 + i]);
+                  hx[3 * 14 - 1] = 0;
+                  ESP_LOGW("spp", "Ramka odrzucona: temperatura pieca %d -> %d °C (%d/5) | dane: %s", t_ok, t, powtorki, hx);
+                  continue;
+                }
+              }
+              t_ok = t;
+              powtorki = 0;
+            }
+
             auto known = [](uint8_t ch) {
               return ch == 0xDF || ch == 0x00 || ch == 0x03 || ch == 0x04 || ch == 0x05 || ch == 0x07 || ch == 0x7F || (ch >= 32 && ch < 127);
             };
