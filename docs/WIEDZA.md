@@ -50,6 +50,11 @@ Szczegóły protokołu RS-485 są w [PROTOKOL.md](PROTOKOL.md).
     razem z podawaniem.
 
   Ustawiona przerwa dotyczy pełnej mocy.
+
+  **[sprawdzone]** Tłok: **odstęp między podaniami ≈ ustawiona przerwa ÷ moc**. Przy przerwie 270 s
+  i średniej mocy ok. 57% licznik podań dał jedno podanie co ok. 470 s (z wzoru 474 s). Dla 270 s
+  wychodzi więc 4,5 min przy 100%, 9 min przy 50%, a przy 10% już 45 min. Przy kilku procentach
+  mocy opał trafia na ruszt tak rzadko, że ogień może przygasnąć.
 - **Przepalanie** **[forum]**: przy bardzo małej mocy (w starszych wersjach poniżej ~7%, w
   testowych nawet poniżej 80%) sterownik co pewien czas na chwilę „przedmuchuje” palenisko, żeby
   nie zgasło. Przerwa musi zmieścić się w cyklu przepalania, bo inaczej przepalanie nie poda
@@ -164,6 +169,16 @@ Zebrane z wielu wątków **[forum]**:
 - **[sprawdzone]** Na przewymiarowanym kotle 25 kW z tłokiem: zmiana I=0 dała niewiele, kocioł
   pracuje 0/100% z wahaniem ok. 18 °C. Mniejszy ruszt skrócił cykl z ~90 do ~45 min, ale
   amplituda została podobna. Mniejsze obroty dmuchawy dawały dymienie po rozpaleniu.
+- **[sprawdzone]** Na tym samym kotle najwięcej dało **wydłużenie przerwy**, czyli przycięcie mocy
+  maksymalnej do potrzeb domu. Przy 150 s kocioł ruszał i stawał (0/100%). Przy 270 s po kilku
+  godzinach przeszedł na ciągłą pracę 45–73%, z temperaturą 48–51 °C. To obserwacja z jednej nocy,
+  przy łagodnej pogodzie; w mróz przerwę trzeba będzie skrócić. Zmiany tła (6–10) nie było widać
+  na wykresie.
+- **Dobór przerwy z wykresu:** nowa przerwa = obecna × moc docelowa ÷ średnia moc. Np. przy 150 s
+  i średniej mocy 30%, żeby kocioł pracował ok. 60%: 150 × 60 ÷ 30 = 300 s. Jeśli moc długo stoi na
+  100%, a temperatura spada, przerwa jest za długa.
+- Przy P=1, I=0 moc rośnie o ok. 10% na każdy stopień poniżej zadanej, więc kocioł ustala się kilka
+  stopni pod nią (np. 50 °C przy 55 °C i mocy ok. 50%).
 
 ## Pompy CO i CWU
 
